@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xưởng Dựng Video</title>
-<link rel="stylesheet" href="css/app2.css?v=0.6.0">
+<link rel="stylesheet" href="css/app2.css?v=0.6.1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1115">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,15 +14,20 @@
 <header>
   <div class="logo"><img src="icon-192.png" alt=""><span>XƯỞNG <span class="chu-hong">DỰNG VIDEO</span></span></div>
   <div class="phu">Thả video thô vào — máy tự edit. Chạy ngay trên Chrome của bạn, clip không gửi đi đâu.</div>
-  <button id="nutCaiDat" class="phu-btn">⚙ Cài đặt</button>
+  <button id="nutGoiY" class="phu-btn nut-goi-y">💡 Gợi ý</button>
+  <button id="nutCaiDat" class="phu-btn" title="Cài đặt">⚙<span class="chu-nut"> Cài đặt</span></button>
   <span class="ban" id="ban"></span>
 </header>
+<section id="khuGoiY" class="khu-goi-y an">
+  <div class="gy-dau"><h2>💡 Gợi ý nội dung · PG khu vực Huế</h2><button id="dongGoiY" class="phu-btn">✕ Đóng</button></div>
+  <div class="gy-tab"><button data-gy="y" class="dang">Ý tưởng video</button><button data-gy="ai">Nhờ AI viết kịch bản</button><button data-gy="quay">Mẹo quay</button><button data-gy="dang">Trước khi đăng</button></div>
+  <div id="gyNoiDung"></div>
+</section>
 <nav id="buocNav" class="buoc-nav"><span data-b="1">1 · Chọn video</span><span data-b="2">2 · Chọn máy</span><span data-b="3">3 · Máy tự dựng</span><span data-b="4">4 · Lưu / đăng TikTok</span></nav>
 
 <div id="caiDat" class="the an">
   <div class="hang">
     <label class="radio"><input type="checkbox" id="cdPhuDe" checked> Phụ đề tự động</label>
-    <label class="radio"><input type="checkbox" id="cdChinhXac"> Phụ đề chính xác hơn (tải ~250MB thay vì ~80MB, nghe chậm hơn)</label>
     <label class="radio"><input type="checkbox" id="cdCao"> Xuất chất lượng cao (file nặng hơn)</label>
   </div>
   <div class="hang"><label>Hashtag luôn thêm <input id="cdTag" placeholder="#oppo" size="28"></label><label>Tên cửa hàng (cuối video khuyến mãi hiện "GHÉ …") <input id="cdCuaHang" placeholder="vd: OPPO Hùng Vương" size="26"></label></div>
@@ -31,6 +36,8 @@
 
 <main>
   <section class="cot-trai">
+    <button id="moGoiY2" class="goi-y-the">💡 Chưa biết quay gì? <b>Xem 18 gợi ý video cho PG Huế</b> →</button>
+    <div id="yDangDung" class="y-dang an"></div>
     <label id="tha" class="tha">
       <input type="file" id="chonFile" accept="video/*,audio/*" multiple class="an-nhe">
       <div class="tha-chu"><span class="bieu-tuong">🎬</span><b>Thả video thô vào đây</b><br><span class="nho">hoặc bấm để chọn · có thể thêm file thu giọng riêng (mp3/m4a) · máy giữ đúng thứ tự bạn sắp</span></div>
@@ -92,7 +99,7 @@
   <div id="trangThai" class="trang-thai"></div>
   <div id="bang"></div>
 </section>
-<script type="importmap">{"imports": {"./js/app.js": "./js/app.js?v=0.6.0", "./js/app2.js": "./js/app2.js?v=0.6.0", "./js/audio.js": "./js/audio.js?v=0.6.0", "./js/bocuc.js": "./js/bocuc.js?v=0.6.0", "./js/config.js": "./js/config.js?v=0.6.0", "./js/daodien.js": "./js/daodien.js?v=0.6.0", "./js/effects.js": "./js/effects.js?v=0.6.0", "./js/engine.js": "./js/engine.js?v=0.6.0", "./js/gopy.js": "./js/gopy.js?v=0.6.0", "./js/hieuung.js": "./js/hieuung.js?v=0.6.0", "./js/mat.js": "./js/mat.js?v=0.6.0", "./js/may.js": "./js/may.js?v=0.6.0", "./js/nghe.js": "./js/nghe.js?v=0.6.0", "./js/tiengviet.js": "./js/tiengviet.js?v=0.6.0", "./js/timeline.js": "./js/timeline.js?v=0.6.0", "./js/tudong.js": "./js/tudong.js?v=0.6.0", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.6.0"}}</script>
-<script type="module" src="js/app2.js?v=0.6.0"></script>
+<script type="importmap">{"imports": {"./js/app.js": "./js/app.js?v=0.6.1", "./js/app2.js": "./js/app2.js?v=0.6.1", "./js/audio.js": "./js/audio.js?v=0.6.1", "./js/bocuc.js": "./js/bocuc.js?v=0.6.1", "./js/config.js": "./js/config.js?v=0.6.1", "./js/daodien.js": "./js/daodien.js?v=0.6.1", "./js/effects.js": "./js/effects.js?v=0.6.1", "./js/engine.js": "./js/engine.js?v=0.6.1", "./js/goiy-ui.js": "./js/goiy-ui.js?v=0.6.1", "./js/goiy.js": "./js/goiy.js?v=0.6.1", "./js/gopy.js": "./js/gopy.js?v=0.6.1", "./js/hieuung.js": "./js/hieuung.js?v=0.6.1", "./js/mat.js": "./js/mat.js?v=0.6.1", "./js/may.js": "./js/may.js?v=0.6.1", "./js/nghe.js": "./js/nghe.js?v=0.6.1", "./js/tiengviet.js": "./js/tiengviet.js?v=0.6.1", "./js/timeline.js": "./js/timeline.js?v=0.6.1", "./js/tudong.js": "./js/tudong.js?v=0.6.1", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.6.1"}}</script>
+<script type="module" src="js/app2.js?v=0.6.1"></script>
 </body>
 </html>

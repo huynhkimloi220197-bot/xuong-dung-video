@@ -50,18 +50,18 @@ function vietSo({ v, bac, thap }) {
 }
 
 const CHINH_TA = [[/hình nên/g, 'hình nền'], [/màn hình nên/g, 'màn hình nền'], [/tròn trượt/g, 'trơn trượt'], [/(^|\s)(phô|phò|pho|pha|fo) ?(lâu|lô|lồ|lố|low)(?=\s|[.,!?]|$)/gi, '$1follow'], [/(^|\s)(com men|côm men|kom men)(?=\s|[.,!?]|$)/gi, '$1comment']];
-export const chinhTa = s => CHINH_TA.reduce((x, [a, b]) => x.replace(a, b), s);
+export const chinhTa = s => CHINH_TA.reduce((x, [a, b]) => x.replace(a, b), s.replace(/\uFFFD+/g, ' '));   // bỏ ký tự lỗi bộ nghe đôi khi sinh ra
 
 // --- tên máy, thuật ngữ (theo cách bộ nghe hay viết) ---
 const OA = new Set(['ô', 'ố', 'ốp', 'ông', 'óp', 'ốc', 'ớp', 'up', 'úp', 'ấp', 'op', 'o', 'ộp', 'ồ', 'ốt', 'áp']);
 const OB = new Set(['pô', 'pồ', 'pơ', 'po', 'bô', 'bo', 'pple', 'ple', 'pố', 'phô']);
 const OB2 = new Set(['bố', 'bồ', 'bổ', 'pổ']);   // "ông bố" chỉ là OPPO khi ngay sau là tên máy
-const O1 = new Set(['oppo', 'opo', 'upple', 'oppô', 'ốppô', 'ôpô', 'opô']);
-const FA = new Set(['phai', 'phải', 'phái', 'phài', 'fai', 'fine', 'find', 'phay', 'phây', 'fight', 'fire']);
+const O1 = new Set(['oppo', 'opo', 'upple', 'uppo', 'oppô', 'ốppô', 'ôpô', 'opô', 'ôppô']);
+const FA = new Set(['phai', 'phải', 'phái', 'phài', 'pháy', 'phay', 'fai', 'fine', 'find', 'phây', 'fight', 'fire', 'file']);
 const XA = new Set(['ít', 'ích', 'ếch', 'ịch', 'x', 'ex', 'ịt', 'ét', 'ích']);
-const CA = new Set(['calo', 'cà', 'ca', 'cô', 'color', 'cole', 'colo', 'kalo', 'co', 'côlơ', 'calơ', 'cala', 'ka', 'khô', 'cồ', 'cò']);
+const CA = new Set(['calo', 'cà', 'ca', 'cô', 'color', 'cole', 'colo', 'kalo', 'co', 'côlơ', 'calơ', 'cala', 'ka', 'khô', 'cồ', 'cò', 'cover', 'cala']);
 const CL = new Set(['lơ', 'lo', 'lờ', 'lô', 'rơ', 'lớ']);
-const OS = new Set(['web', 'os', 'ôét', 'oét', 'ét', 'quét', 'wet', 'ướt', 'oes', 'ôs', 'ốt', 'ui', 'uét', 'oss', 'wét', 'oát']);
+const OS = new Set(['web', 'os', 'ôét', 'oét', 'ét', 'quét', 'wet', 'ướt', 'oes', 'ôs', 'ốt', 'ui', 'uét', 'oss', 'wét', 'oát', 'west', 'wes', 'quest']);
 const RA = new Set(['reno', 'rino', 'rênô', 'rinô', 'renô', 'renault', 'renovo', 'renô', 'reno+', 'rêno', 'renau']);
 const RA2 = new Set(['rê', 'ri', 're', 'rì', 'rế']); const RB = new Set(['nô', 'no', 'nồ', 'nâu', 'nố']);
 const PRO = new Set(['pro', 'prô', 'rô']);
@@ -85,6 +85,7 @@ export function sua(text) {
   const so = i => { if (/^\d+$/.test(t[i])) return { v: +t[i], n: 1, bac: 0, thap: null }; return docSo(t, i); };
   const soMay = i => {   // số ngay sau tên máy: "mới sáu" là "mười sáu" bị nghe nhầm; "mb" là "mười bảy"
     if (t[i] === 'mb') return { v: 17, n: 1, bac: 0, thap: null };
+    if (t[i] === 'chính' || t[i] === 'chính.') return { v: 9, n: 1, bac: 0, thap: null };   // "chín" hay bị nghe thành "chính" ngay sau tên máy
     if (t[i] === 'mới' && t[i + 1] in SO && t[i + 1] !== 'không') { const tt = t.slice(); tt[i] = 'mười'; const r = /^\d+$/.test(tt[i]) ? null : docSo(tt, i); if (r) return r; }
     return so(i); };
   const duoi = (i, s) => { if (PRO.has(t[i])) return [s + ' Pro', 1]; if (t[i] === 'ultra' || ((t[i] === 'ấu' || t[i] === 'âu' || t[i] === 'an') && t[i + 1] === 'tra')) return [s + ' Ultra', t[i] === 'ultra' ? 1 : 2]; if (t[i] === 'plus' || t[i] === 'pờ-lớt') return [s + ' Plus', 1]; return [s, 0]; };
@@ -179,6 +180,9 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('tiengviet.js'
     ['ông bố của mình mua cho', 'Ông bố của mình mua cho.'],
     ['đây là sản phẩm radio mới sáu của mình đang sử dụng phiên bản caloet mới sáu hình nên cũng là núi này', 'Đây là sản phẩm Reno16 của mình đang sử dụng phiên bản ColorOS 16 hình nền cũng là núi này.'],
     ['tin mới sáu giờ sáng', 'Tin mới 6 giờ sáng.'],
+    ['uppo pháy ích chính và\uFFFD\uFFFD web 17 có tính năng gì mới', 'OPPO Find X9 và web 17 có tính năng gì mới?'],
+    ['đây là sản phẩm reno mười sáu đang dùng phiên bản cover west mười sáu', 'Đây là sản phẩm Reno16 đang dùng phiên bản ColorOS 16.'],
+    ['mở file chính của dự án', 'Mở file chính của dự án.'],
     ['bạn thấy tính năng này ở trên oppo phai chín và calo web mb thế nào hãy phô lâu kênh của mình', 'Bạn thấy tính năng này ở trên OPPO Find X9 và ColorOS 17 thế nào hãy follow kênh của mình?'],
   ];
   let ok = 0;
