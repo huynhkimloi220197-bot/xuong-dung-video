@@ -16,6 +16,22 @@ function boDo() {
   return _bo;
 }
 
+// dùng chung với lượt đọc clip (tudong.js) → mỗi clip chỉ giải mã 1 lần
+export const layBoDo = () => boDo().catch(e => { console.warn('Không tải được bộ dò mặt', e); return null; });
+// mặt to nhất trong 1 khung 270×480 → [x, y, w, h] theo khung 1080×1920
+export function matKhung(fd, canvas) {
+  let b = null, to = 0;
+  try {
+    for (const d of fd.detect(canvas).detections || []) {
+      const bb = d.boundingBox; if (!bb || bb.width * bb.height <= to) continue; to = bb.width * bb.height;
+      b = [(bb.originX - bb.width * 0.12) * K, (bb.originY - bb.height * 0.35) * K, bb.width * 1.24 * K, bb.height * 1.5 * K];
+    }
+  } catch (e) { console.warn('dò mặt', e); }
+  return b;
+}
+// bỏ lần nhận lẻ loi (1 mẫu có mặt, 2 mẫu bên cạnh không) — thường là nhận nhầm tay/màn hình
+export function locLe(out) { if (out.length >= 4) out.forEach((m, i) => { if (m.b && !out[i - 1]?.b && !out[i + 1]?.b) m.b = null; }); return out; }
+
 // track: rãnh hình (mediabunny). Trả [{ t, b: [x, y, w, h] | null }]
 export async function doMat(track, dur, buoc = 0.5) {
   let fd; try { fd = await boDo(); } catch (e) { console.warn('Không tải được bộ dò mặt', e); return null; }

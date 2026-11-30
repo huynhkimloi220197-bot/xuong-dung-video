@@ -6,7 +6,7 @@ import { datMoHinh, gomCum, nghe } from './nghe.js';
 import { BangDung, TEN_LOAI } from './timeline.js';
 import { MAY } from './may.js';
 import { TEN_LOAI_VIDEO } from './daodien.js';
-const PHIEN_BAN = '0.5.3';
+const PHIEN_BAN = '0.6.0';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -30,7 +30,11 @@ const DIEN_THOAI = matchMedia('(max-width: 760px)').matches;
 const cdCuaHang = $('#cdCuaHang'); try { cdCuaHang.value = localStorage.getItem('xd_cuahang') || ''; } catch { }
 cdCuaHang.onchange = () => { try { localStorage.setItem('xd_cuahang', cdCuaHang.value.trim()); } catch { } gop.cuaHang = cdCuaHang.value.trim(); if (ban.length && !banDang) dung('Đổi tên cửa hàng', true); };
 $('#yChinh').onchange = () => { gop.y = $('#yChinh').value.split('\n').map(x => x.trim()).filter(Boolean); if (ban.length && !banDang) dung('Ý chính cho video không nói', true); };
-if (matchMedia('(pointer: coarse)').matches) $('.tha-chu').innerHTML = '<b>📱 Chạm để chọn video</b><br><span class="nho">chọn nhiều video một lần · thêm được file ghi âm giọng · máy giữ đúng thứ tự</span>';
+if (matchMedia('(pointer: coarse)').matches) $('.tha-chu').innerHTML = '<span class="bieu-tuong">📱</span><b>Chạm để chọn video</b><br><span class="nho">chọn nhiều video một lần · thêm được file ghi âm giọng · máy giữ đúng thứ tự</span>';
+// thanh 4 bước ở đầu trang
+function datBuoc(n) { document.querySelectorAll('#buocNav span').forEach(x => { const b = +x.dataset.b; x.classList.toggle('dang', b === n); x.classList.toggle('xong', b < n); }); }
+datBuoc(1);
+const dangLam = co => document.body.classList.toggle('dang-lam', co);
 
 // ---------- máy trong video: PG chạm 1 lần → nhãn máy, chữ mở đầu, hashtag ----------
 let mayChon = null; try { mayChon = localStorage.getItem('xd_may') || null; } catch { }
@@ -56,14 +60,15 @@ $('#nhac').onchange = async e => { const f = e.target.files[0]; if (!f) return; 
 
 function them(ds) {
   ds = ds.filter(f => /^(video|audio)\//.test(f.type) || /\.(mp4|mov|m4v|mp3|wav|m4a|aac)$/i.test(f.name)).sort(tuNhien);
-  files.push(...ds); veDs(); phanTichHet();
+  files.push(...ds); veDs(); if (files.length) datBuoc(2); phanTichHet();
 }
 function veDs() {
   const ol = $('#dsFile'); ol.innerHTML = '';
   files.forEach((f, i) => {
     const r = kq.get(f), li = document.createElement('li');
     const vai = !r ? ['đang đọc…', ''] : r.laAm ? (r.coLoi ? ['giọng thu riêng', 'giong'] : ['âm thanh', '']) : r.coLoi ? ['có lời nói', 'loi'] : ['không lời', ''];
-    li.innerHTML = `<span class="ten">${i + 1}. ${f.name}${r?.dur ? ` · ${r.dur.toFixed(1)}s` : ''}</span><span class="vai ${vai[1]}">${vai[0]}</span>`;
+    const anh = r?.anh ? `<img class="anh-nho" src="${r.anh}" alt="">` : `<span class="anh-nho bieu">${/^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac)$/i.test(f.name) ? '🎙' : '🎞'}</span>`;
+    li.innerHTML = `${anh}<span class="ten">${i + 1}. ${f.name}${r?.dur ? ` · ${r.dur.toFixed(1)}s` : ''}</span><span class="vai ${vai[1]}">${vai[0]}</span>`;
     for (const [nhan, fn] of [['↑', () => { if (i) { [files[i - 1], files[i]] = [files[i], files[i - 1]]; veDs(); } }], ['↓', () => { if (i < files.length - 1) { [files[i + 1], files[i]] = [files[i], files[i + 1]]; veDs(); } }], ['✕', () => { files.splice(i, 1); veDs(); }]]) {
       const b = document.createElement('button'); b.textContent = nhan; b.onclick = fn; li.append(b);
     }
@@ -73,7 +78,7 @@ function veDs() {
 }
 let _dangDoc = false;
 async function phanTichHet() {
-  if (_dangDoc) return; _dangDoc = true;
+  if (_dangDoc) return; _dangDoc = true; dangLam(true);
   try {
     for (let f; (f = files.find(x => !kq.has(x)));) {
       tienDo(`Đọc ${f.name}…`);
@@ -82,7 +87,7 @@ async function phanTichHet() {
       veDs();
     }
     tienDo(`Đã đọc ${files.length} file`);
-    if (files.length && !ban.length) dung('Bản đầu tiên (máy tự edit)', true);
+    if (files.length && !ban.length) dung('Bản đầu tiên (máy tự edit)', true); else dangLam(false);
   } finally { _dangDoc = false; }
 }
 
@@ -112,7 +117,7 @@ $('#lamLai').onclick = () => { if (!lamLai.length) return; hoanTac.push({ duAn: 
 
 // lapLai = true: lập lại kế hoạch từ clip (vẫn giữ thao tác tay trong gop.tay); false: chỉ xuất dự án hiện tại
 async function dung(ghiChu, lapLai = false) {
-  if (banDang) return; banDang = true; for (const id of ['#dung', '#sua', '#nutDungLai']) $(id).disabled = true;
+  if (banDang) return; banDang = true; dangLam(true); datBuoc(3); for (const id of ['#dung', '#sua', '#nutDungLai']) $(id).disabled = true;
   try {
     const ds = files.map(f => kq.get(f)).filter(Boolean); if (!ds.length) return;
     await document.fonts.load("40px 'Anton'"); await document.fonts.load("800 40px 'BVX'");
@@ -126,9 +131,9 @@ async function dung(ghiChu, lapLai = false) {
     $('#phanHoi').innerHTML = duAn.khongLoi && !duAn.hook ? '<span class="ok">Clip không có lời nói nên máy chưa biết ghi chữ gì — bấm "+ Thẻ mở đầu" hoặc "+ Nhãn" trên thanh công cụ.</span>' : '';
     for (const id of ['#khuGopY', '#khuLichSu', '#taiVe', '#khuBang']) $(id).classList.remove('an');
     if (DIEN_THOAI && ban.length === 1) document.querySelector('.khung-xem').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    banDang = false; danhDau(false); bang.ve(duAn); veThuocTinh(bang.chon);
+    banDang = false; danhDau(false); bang.ve(duAn); veThuocTinh(bang.chon); datBuoc(4);
   } catch (e) { tienDo('Lỗi: ' + e.message); console.error(e); }
-  finally { banDang = false; $('#dung').disabled = false; $('#sua').disabled = false; $('#nutDungLai').disabled = !chuaDung; }
+  finally { banDang = false; dangLam(false); $('#dung').disabled = false; $('#sua').disabled = false; $('#nutDungLai').disabled = !chuaDung; }
 }
 $('#dung').onclick = () => { if (ban.length && gop.tay && !confirm('Dựng lại từ đầu sẽ bỏ hết phần sửa tay trên bảng dựng. Tiếp tục?')) return; delete gop.tay; hoanTac = []; dung(ban.length ? 'Dựng lại từ đầu' : 'Bản đầu tiên (máy tự edit)', true); };
 $('#nutDungLai').onclick = () => dung(($('#trangThai').textContent.match(/^Đã sửa: (.*?) — /) || [, 'Sửa tay'])[1]);
@@ -351,7 +356,10 @@ function veCaption(kh) {
   for (const [re, f] of TAG) { const m = all.match(re); if (m && !tags.includes(f(m))) tags.push(f(m)); }
   for (const t of MAY.find(x => x.ten === kh.may)?.tag || []) if (!tags.some(x => x.toLowerCase() === t.toLowerCase())) tags.push(t);
   const el = $('#caption'); el.classList.toggle('an', !cau); el.textContent = `Caption gợi ý (bấm để chép):\n${cau} ${tags.join(' ')}`;
-  el.dataset.chep = `${cau} ${tags.join(' ')}`; el.onclick = () => { navigator.clipboard?.writeText(el.dataset.chep); tienDo('Đã chép caption'); };
+  const HOI = { gioithieu: 'Bạn thấy máy này thế nào? Bình luận cho mình biết nha 👇', khuyenmai: 'Bạn quan tâm ưu đãi nào nhất? Bình luận bên dưới nha 👇', meo: 'Bạn đã biết mẹo này chưa? 👇' };
+  const them = cau && !/\?$/.test(cau) ? ' ' + (HOI[kh.loai] || HOI.gioithieu) : '';
+  el.textContent = `Caption gợi ý (bấm để chép):\n${cau}${them} ${tags.join(' ')}`;
+  el.dataset.chep = `${cau}${them} ${tags.join(' ')}`; el.onclick = () => { navigator.clipboard?.writeText(el.dataset.chep); tienDo('Đã chép caption'); };
 }
 veThuocTinh(null);
 veMay(); gop.may = mayChon; gop.cuaHang = cdCuaHang.value.trim();

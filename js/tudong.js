@@ -8,7 +8,7 @@ import { timMay, cacHook, loaiVideo } from './daodien.js';
 import { nghe, gomCum } from './nghe.js';
 import { daoDien } from './daodien.js';
 import { veHieu, TIENG, CAO } from './hieuung.js';
-import { doMat } from './mat.js';
+import { layBoDo, matKhung, locLe } from './mat.js';
 import { bienHinh, matRa, datY, cheSoDienThoai, soat } from './bocuc.js';
 
 // ---------- mở & phân tích 1 file ----------
@@ -23,21 +23,27 @@ export async function phanTich(file, bao = () => {}, { phuDe = true } = {}) {
     const track = await input.getPrimaryVideoTrack(); if (!track) throw new Error(`"${file.name}" không đọc được hình`);
     r.track = track; r.dur = await input.computeDuration(); r.w = await track.getDisplayWidth(); r.h = await track.getDisplayHeight();
     r.sink = new CanvasSink(track, { width: CHUAN.W, height: CHUAN.H, fit: 'cover', poolSize: 3 });
-    // độ sáng theo thời gian (bỏ đoạn tối đầu/cuối) + thông số chỉnh màu
-    const nho = new CanvasSink(track, { width: 36, height: 64, fit: 'cover' }), ts = [];
+    // 1 LƯỢT GIẢI MÃ cho cả: độ sáng (bỏ đoạn tối đầu/cuối), độ rung/lia, mặt (né chữ, zoom bám mặt), ảnh nhỏ danh sách
+    bao('Đọc hình, dò mặt…');
+    const fd = await layBoDo(), sink = new CanvasSink(track, { width: 270, height: 480, fit: 'cover' }), ts = [];
     for (let t = 0; t < r.dur; t += 0.25) ts.push(t);
-    const sang = [], dong = []; let tong = 0, n = 0, truoc = null;
-    for await (const w of nho.canvasesAtTimestamps(ts)) {
-      if (!w) { sang.push(0); dong.push(99); continue; }
-      const d = w.canvas.getContext('2d').getImageData(0, 0, 36, 64).data, y = new Float32Array(d.length / 4); let s = 0, dd = 0;
-      for (let i = 0; i < y.length; i++) { y[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; s += y[i]; if (truoc) dd += Math.abs(y[i] - truoc[i]); }
+    const c36 = document.createElement('canvas'); c36.width = 36; c36.height = 64; const x36 = c36.getContext('2d', { willReadFrequently: true });
+    const sang = [], dong = [], mat = []; let tong = 0, n = 0, truoc = null, i = 0; const tAnh = Math.min(1, r.dur * 0.3);
+    for await (const w of sink.canvasesAtTimestamps(ts)) {
+      const t = ts[i++], laMau = (i - 1) % 2 === 0;                      // dò mặt 2 lần/giây
+      if (!w) { sang.push(0); dong.push(99); if (laMau) mat.push({ t, b: null }); continue; }
+      x36.drawImage(w.canvas, 0, 0, 36, 64);
+      const d = x36.getImageData(0, 0, 36, 64).data, y = new Float32Array(d.length / 4); let s = 0, dd = 0;
+      for (let k = 0; k < y.length; k++) { y[k] = 0.299 * d[k * 4] + 0.587 * d[k * 4 + 1] + 0.114 * d[k * 4 + 2]; s += y[k]; if (truoc) dd += Math.abs(y[k] - truoc[k]); }
       const m = s / y.length; sang.push(m); dong.push(truoc ? dd / y.length : 0); truoc = y; tong += m; n++;
+      if (laMau) mat.push({ t, b: fd ? matKhung(fd, w.canvas) : null });
+      if (!r.anh && t >= tAnh) { const a = document.createElement('canvas'); a.width = 90; a.height = 160; a.getContext('2d').drawImage(w.canvas, 0, 0, 90, 160); r.anh = a.toDataURL('image/jpeg', 0.72); }
     }
     r.dong = dong;   // độ rung/lia giữa 2 mẫu cách 0.25s — cao = máy đang lia, hình nhoè
     let a = 0; while (a < sang.length - 1 && sang[a] < 28) a++; let b = sang.length - 1; while (b > a && sang[b] < 28) b--;
     r.sangTu = a * 0.25; r.sangDen = Math.min(r.dur, (b + 1) * 0.25); r.sang = sang;
     const tb = tong / Math.max(1, n); r.mau = { sang: Math.min(1.25, Math.max(0.9, 118 / Math.max(40, tb))), tuong: 1.06, bao: 1.12 };
-    bao('Dò mặt để chữ không đè mặt…'); r.mat = await doMat(track, r.dur);
+    r.mat = fd ? locLe(mat) : null;
   } else r.dur = am ? am.length / SR : 0;
   // có lời nói không? (tỉ lệ khung có tiếng)
   if (am && am.length > SR * 0.5) {

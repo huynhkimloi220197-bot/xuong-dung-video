@@ -131,3 +131,59 @@ button.chinh.xanh { background: #1f7aff; border-color: #1f7aff; }
 
 .soat { margin-top: 8px; font-size: 13px; line-height: 1.6; }
 #khuY { margin: 8px 0; } #khuY summary { cursor: pointer; color: var(--troi); font-size: 14px; } #khuY textarea { margin-top: 6px; }
+
+/* ===================== GIAO DIỆN 0.6 — đẹp hơn, dễ dùng trên điện thoại ===================== */
+:root { --nen: #0a0c11; --the: rgba(255,255,255,.045); --vien: rgba(255,255,255,.10); --chu: #f2f4f8; --mo: #9aa3b5; --hong: #fe2c55; --lam: #25f4ee; }
+body { background: radial-gradient(900px 520px at -10% -8%, rgba(254,44,85,.16), transparent 60%), radial-gradient(800px 480px at 110% 0%, rgba(37,244,238,.12), transparent 62%), var(--nen); background-attachment: fixed; }
+header { background: rgba(10,12,17,.75); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--vien); position: sticky; top: 0; z-index: 20; }
+.logo { display: flex; align-items: center; gap: 10px; font: 23px 'Anton'; letter-spacing: .4px; }
+.logo img { width: 38px; height: 38px; border-radius: 10px; box-shadow: 0 4px 16px rgba(254,44,85,.35); }
+.chu-hong { background: linear-gradient(90deg, var(--lam), var(--hong)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ban { padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.06); border: 1px solid var(--vien); }
+.buoc-nav { display: flex; gap: 8px; padding: 12px 20px 2px; max-width: 1400px; margin: 0 auto; overflow-x: auto; scrollbar-width: none; flex: none; }
+.buoc-nav span { flex: none; font: 13px 'BVX'; padding: 7px 13px; border-radius: 99px; color: var(--mo); background: rgba(255,255,255,.04); border: 1px solid var(--vien); transition: all .25s; }
+.buoc-nav span.dang { color: #071015; background: linear-gradient(90deg, var(--lam), #9af8f4); border-color: transparent; box-shadow: 0 4px 14px rgba(37,244,238,.3); }
+.buoc-nav span.xong { color: var(--chu); border-color: rgba(95,211,138,.55); }
+.buoc-nav span.xong::before { content: '✓ '; color: #5fd38a; }
+.the, #dsFile li, .soat { background: var(--the); border: 1px solid var(--vien); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.the { border-radius: 20px; }
+.tha { border: 2px dashed rgba(37,244,238,.55); background: linear-gradient(180deg, rgba(37,244,238,.08), rgba(254,44,85,.06)); border-radius: 22px; transition: transform .15s, border-color .15s; }
+.tha:hover, .tha.keo { transform: translateY(-2px); border-color: var(--lam); }
+.tha-chu b { font: 21px 'BVX'; }
+.tha-chu .bieu-tuong { display: block; font-size: 38px; line-height: 1.2; margin-bottom: 4px; }
+#dsFile li { border-radius: 14px; padding: 8px 10px 8px 8px; }
+.anh-nho { width: 36px; height: 64px; object-fit: cover; border-radius: 8px; flex: none; background: #05070a; display: grid; place-items: center; font-size: 18px; }
+button { border-radius: 12px; transition: transform .1s, box-shadow .15s, border-color .15s, background .15s; }
+button:active:not(:disabled) { transform: scale(.97); }
+button.chinh { background: linear-gradient(135deg, #ff4d6d, var(--hong)); border: 0; box-shadow: 0 6px 20px rgba(254,44,85,.35); color: #fff; }
+button.chinh.xanh { background: linear-gradient(135deg, #2fd9f0, #1f7aff); box-shadow: 0 6px 20px rgba(31,122,255,.35); }
+button.chinh:disabled { box-shadow: none; }
+button.phu-btn, .chip-may button { background: rgba(255,255,255,.05); border: 1px solid var(--vien); }
+.chip-may button.dang { background: linear-gradient(90deg, var(--lam), #9af8f4); color: #071015; border-color: transparent; }
+.khung-xem { border-radius: 28px; border: 6px solid #1b1f27; box-shadow: 0 20px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
+.tien { height: 10px; background: rgba(255,255,255,.06); border-radius: 99px; }
+#thanh { background: linear-gradient(90deg, var(--lam), var(--hong)); border-radius: 99px; }
+#tienChu { font-size: 14px; color: var(--chu); margin-top: 8px; min-height: 20px; }
+body.dang-lam #tienChu::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; border: 2px solid var(--lam); border-top-color: transparent; animation: quay .8s linear infinite; vertical-align: -1px; }
+@keyframes quay { to { transform: rotate(360deg); } }
+.goi-y { background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.2); border-radius: 14px; padding: 10px 12px; }
+.goi-y:hover { border-color: var(--lam); }
+.soat { border-radius: 16px; padding: 12px 14px; }
+.mau-cau span { background: rgba(255,255,255,.06); border: 1px solid var(--vien); }
+.mau-cau span:hover { color: #071015; background: var(--lam); }
+input, select, textarea { background: rgba(0,0,0,.35); border: 1px solid var(--vien); border-radius: 12px; }
+input:focus, textarea:focus { outline: none; border-color: var(--lam); }
+.khu-bang { background: rgba(8,10,14,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+@media (max-width: 760px) {
+  .logo { font-size: 20px; } .logo img { width: 32px; height: 32px; }
+  .buoc-nav { padding: 10px 12px 0; }
+  .khung-xem { border-width: 5px; border-radius: 26px; }
+  #taiVe { margin-top: 12px; }
+}
+@media (max-width: 760px) {
+  header { flex-wrap: nowrap; } header .ban { display: none; }
+  #nutCaiDat { margin-left: auto; padding: 7px 11px; font-size: 14px; }
+}
+#dsFile li .ten { word-break: normal; overflow-wrap: anywhere; font-size: 13px; line-height: 1.3; }
+@media (max-width: 760px) { #dsFile li { gap: 8px; } #dsFile li button { padding: 4px 8px; } #dsFile li .vai { font-size: 11px; padding: 2px 7px; } }
+.khung-xem { scroll-margin-top: 80px; }

@@ -11,6 +11,7 @@ s = re.sub(r'\s*<script type="importmap">.*?</script>', '', s, flags=re.S)
 s = re.sub(r'<script type="module" src="js/app2\.js\?v=[^"]*"></script>',
            f'<script type="importmap">{json.dumps(bd, ensure_ascii=False)}</script>\n<script type="module" src="js/app2.js?v={ban}"></script>', s)
 s = re.sub(r'(Phiên bản )[\d.]+[\w.-]*', rf'\g<1>{ban}', s)
+s = re.sub(r'(css/app2\.css\?v=)[^"]*', rf'\g<1>{ban}', s)   # cả tệp giao diện cũng mang số bản
 open(p, 'w', encoding='utf-8').write(s)
 q = f'{GOC}/js/app2.js'; a = open(q, encoding='utf-8').read()
 a = re.sub(r"(PHIEN_BAN\s*=\s*')[^']*'", rf"\g<1>{ban}'", a); open(q, 'w', encoding='utf-8').write(a)
