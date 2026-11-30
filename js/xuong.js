@@ -6,7 +6,7 @@ import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.14.1';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.0';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -67,7 +67,19 @@ document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => {
   const v = b.dataset.mt; $('#menuTk').classList.add('an');
   if (v === 'thoat') thoat(); else if (v === 'tongquan') hien('Admin'); else if (v === 'pg') hien('AdminPG');
   else if (v === 'doimk') moDoiMk(true);
+  else if (v === 'huongdan') moHD();
 });
+
+// ---------- hướng dẫn: 3 ảnh (mở được cả khi chưa đăng nhập) ----------
+let hdTu = 'DangNhap';
+function moHD() {
+  const m = [...document.querySelectorAll('.man')].find(s => !s.classList.contains('an'));
+  hdTu = m && m.id !== 'mHuongDan' ? m.id.slice(1) : (phien ? (laAd() ? 'Admin' : 'Chinh') : 'DangNhap');
+  if (!$('#hdAnh').children.length) $('#hdAnh').innerHTML = [1, 2, 3].map(i => `<img src="huong-dan/${i}.jpg?v=${PHIEN_BAN}" alt="Hướng dẫn ảnh ${i}/3" width="1080" height="1920" loading="${i === 1 ? 'eager' : 'lazy'}">`).join('');
+  hien('HuongDan');
+}
+document.querySelectorAll('[data-hd]').forEach(b => b.onclick = moHD);
+$('#veTuHD').onclick = () => hien(hdTu);
 function moDoiMk(tuMenu) {
   doiMkTuMenu = tuMenu; $('#veTuDoiMk').classList.toggle('an', !tuMenu); $('#loiDoi').textContent = ''; $('#mk1').value = $('#mk2').value = '';
   $('#tdDoiMk').textContent = tuMenu ? 'Đổi mật khẩu' : 'Đặt mật khẩu riêng'; $('#doiTk').classList.toggle('an', tuMenu);
@@ -118,8 +130,11 @@ function veDs() {
 }
 
 // ---------- NỘI DUNG THÁNG 12: kế hoạch, kịch bản, cách quay, trước khi đăng ----------
-const daGui = () => new Set(ds.map(d => { const m = (d.tieuDe || '').match(/^\s*#?V(\d{2})\b/i); return m ? '#V' + m[1] : ''; }).filter(Boolean));   // trạm bỏ dấu # khỏi tên (tên thư mục Drive) → nhận cả "V05 …"
-const ND = ganNoiDung({ daGui, guiTheo: y => moGui(y), tinhTen: () => phien?.tinh });
+const maVideo = d => { const m = (d.tieuDe || '').match(/^\s*#?V(\d{2})\b/i); return m ? '#V' + m[1] : ''; };   // trạm bỏ dấu # khỏi tên (tên thư mục Drive) → nhận cả "V05 …"
+const daGui = () => new Set(ds.map(maVideo).filter(Boolean));
+const videoTheoMa = () => { const m = new Map(); [...ds].sort((a, b) => ((a.luc || '') < (b.luc || '') ? -1 : 1)).forEach(d => { const k = maVideo(d); if (k) m.set(k, { tt: d.trangThai, don: d.don }); }); return m; };   // mỗi mã: video gửi gần nhất
+const moVideo = don => { const d = ds.find(x => x.don === don); if (!d) return; dangXem = d.don; banChon = (d.ban?.length || 1) - 1; veXem(); hien('Xem'); };
+const ND = ganNoiDung({ daGui, videoTheoMa, moVideo, guiTheo: y => moGui(y), tinhTen: () => phien?.tinh });
 function veKeHoach() {
   const gui = daGui(), tn = tuanNay(), tuan = tn || 'Tuần 1', ds20 = ND.yt(), tuanNay20 = ds20.filter(y => y.tuan === tuan);
   $('#theKeHoach').innerHTML = `<div class="kh-dau"><b>📅 Kế hoạch tháng 12</b><span>Đã gửi <b>${ds20.filter(y => gui.has((y.ma || '').toUpperCase())).length}/20</b></span></div>

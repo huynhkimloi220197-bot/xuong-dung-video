@@ -6,6 +6,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nho = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { return ''; } };
 const KHOA_TINH = { 'Huế': 'hue', 'Quảng Trị': 'qtri', 'Quảng Bình': 'qbinh' };
+// trạng thái video đã gửi theo từng mã kịch bản (lấy video gửi gần nhất) · ngày của từng tuần tháng 12
+const TT_KB = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], dang_sua: ['Đang sửa', 'tim'], xong: ['Có video', 'luc'], loi: ['Quay lại', 'do'] };
+const NGAY_TUAN = { 'Tuần 1': '1–7/12', 'Tuần 2': '8–14/12', 'Tuần 3': '15–21/12', 'Tuần 4': '22–31/12' };
 export const MEO_QUAY = [
   'Quay dọc, dùng camera sau, lau ống kính trước khi quay.',
   'Mỗi ý quay 1 clip ngắn 3–10 giây. Bấm quay là nói câu mở luôn — xưởng tự cắt chỗ lặng, chỗ vấp, câu nói lại.',
@@ -34,7 +37,7 @@ export const tinhPG = tinhTen => { const k = nho('xd_tinh'); return TINH[k] ? k 
 const ma = y => (y.ma || '').toUpperCase();
 
 // daGui(): Set mã #Vxx đã gửi (từ tên video của PG) · guiTheo(y): mở form gửi điền sẵn · tinhTen: tỉnh của PG
-export function ganNoiDung({ daGui, guiTheo, tinhTen }) {
+export function ganNoiDung({ daGui, guiTheo, tinhTen, videoTheoMa = () => new Map(), moVideo = () => { } }) {
   let tab = 'y', loc = tuanNay() || 'Tất cả', yAI = 0;
   const tinh = () => tinhPG(tinhTen()), yt = () => yTuongTheoTinh(tinh());
   const tagGoc = () => `#oppo ${TINH[tinh()].tag}`;
@@ -42,7 +45,7 @@ export function ganNoiDung({ daGui, guiTheo, tinhTen }) {
   const nd = $('#gyNoiDung');
   document.querySelectorAll('[data-gy]').forEach(b => b.onclick = () => ve(b.dataset.gy));
   function veTinh() {
-    $('#gyTinh').innerHTML = Object.entries(TINH).map(([k, t]) => `<button type="button" data-tinh="${k}" class="${k === tinh() ? 'dang' : ''}">📍 ${esc(t.ten)}</button>`).join('');
+    $('#gyTinh').innerHTML = Object.entries(TINH).map(([k, t]) => `<button type="button" data-tinh="${k}" class="${k === tinh() ? 'dang' : ''}">${k === tinh() ? '📍 ' : ''}${esc(t.ten)}</button>`).join('');
     document.querySelectorAll('[data-tinh]').forEach(b => b.onclick = () => { nho('xd_tinh', b.dataset.tinh); veTinh(); ve(tab); });
   }
   function ve(t = tab) {
@@ -50,20 +53,28 @@ export function ganNoiDung({ daGui, guiTheo, tinhTen }) {
     if (t === 'y') veYTuong(); else if (t === 'ai') veAI(); else if (t === 'quay') veDs('Quay sao cho xưởng dựng đẹp', MEO_QUAY); else veDs('Kiểm 1 lượt trước khi bấm Đăng', KIEM_DANG);
   }
   function veYTuong() {
-    const gui = daGui(), tn = tuanNay(), ds = yt().map((y, i) => ({ y, i })).filter(({ y }) => loc === 'Tất cả' || y.tuan === loc);
-    nd.innerHTML = `<div class="gy-kh"><span>📅 ${esc(KE_HOACH.nhip)}</span><span>🏷 Mỗi video đăng kèm <b>${esc(TINH[tinh()].tag)}</b> và mã <b>#V01…#V20</b> ${esc(KE_HOACH.ma)}</span><span>✅ Đã gửi xưởng <b>${yt().filter(y => gui.has(ma(y))).length}/20</b> video</span></div>
-      <div class="chip-hang">${TUYEN.map(t => `<button type="button" data-loc="${esc(t)}" class="${t === loc ? 'dang' : ''}">${esc(t)}${t === tn ? ' · tuần này' : ''}</button>`).join('')}</div>
-      <div class="gy-ds">${ds.map(({ y, i }) => `<details class="gy-y${gui.has(ma(y)) ? ' da-gui' : ''}"><summary><span class="gy-so">${y.so || i + 1}</span><span class="gy-ten"><b>${esc(y.ten)}</b><small>${esc(y.tuan || '')}${y.loai ? ' · ' + esc(y.loai) : ''} · ${esc(y.giay)} giây${gui.has(ma(y)) ? ' · <i>✓ đã gửi xưởng</i>' : ''}</small></span></summary>
-        <div class="gy-nd"><div class="nho">${esc(y.muc)}</div>${y.ma ? `<div class="ma-dang">🏷 Đăng kèm <b>${esc(TINH[tinh()].tag)} ${esc(y.ma)}</b></div>` : ''}
+    const gui = daGui(), vd = videoTheoMa(), tn = tuanNay(), tat = yt().map((y, i) => ({ y, i }));
+    const soDa = l => l.filter(({ y }) => gui.has(ma(y))).length, tong = soDa(tat);
+    const theTuan = t => tat.filter(({ y }) => y.tuan === t);
+    const the = ({ y, i }) => {
+      const v = vd.get(ma(y)), [tt, mau] = v ? (TT_KB[v.tt] || ['Đã gửi', 'vang']) : ['Chưa quay', 'xam'];
+      return `<details class="gy-y${v ? ' da-gui' : ''}"><summary><span class="gy-so">${esc((y.ma || '').replace('#', '') || y.so || i + 1)}</span><span class="gy-ten"><b>${esc(y.ten)}</b><small><span class="tt ${mau}">${tt}</span>${y.loai ? esc(y.loai) + ' · ' : ''}${esc(y.giay)} giây</small></span></summary>
+        <div class="gy-nd">${v ? `<button type="button" class="phu rong gy-xem" data-xem="${esc(v.don)}">${v.tt === 'xong' ? '▶ Xem video xưởng đã dựng' : '👀 Xem video bạn đã gửi'}</button>` : ''}<div class="nho">${esc(y.muc)}</div>${y.ma ? `<div class="ma-dang">🏷 Đăng kèm <b>${esc(TINH[tinh()].tag)} ${esc(y.ma)}</b></div>` : ''}
         <div class="mo">🎬 Câu mở: “${esc(y.mo)}”</div>
         <b>Dàn ý (nói theo ý mình, không cần thuộc lòng)</b><ol>${y.dan.map(d => `<li>${esc(d)}</li>`).join('')}</ol>
         <b>Cảnh quay</b><div>${esc(y.canh)}</div>
         <b>Câu mời cuối video</b><div>${esc(y.moi)}</div>
         <div class="luu">⚠ ${esc(y.luu)}</div>
         <b>Caption gợi ý</b>${caps(y).map((c, k) => `<div class="gy-cap"><span>${esc(c)}</span><button type="button" class="phu" data-cap="${i}:${k}">📋 Chép</button></div>`).join('')}
-        <button type="button" class="chinh" data-gui="${i}">🎬 Quay xong → Gửi cho xưởng</button><button type="button" class="phu rong" data-ai="${i}">✍️ Nhờ AI viết kịch bản chi tiết</button></div></details>`).join('')}</div>`;
+        <button type="button" class="chinh" data-gui="${i}">🎬 Quay xong → Gửi cho xưởng</button><button type="button" class="phu rong" data-ai="${i}">✍️ Nhờ AI viết kịch bản chi tiết</button></div></details>`;
+    };
+    nd.innerHTML = `<div class="gy-tien"><div class="gt-dau"><b>Đã gửi xưởng</b><span><b>${tong}</b>/20 video</span></div><div class="gt-thanh"><i style="width:${tong * 5}%"></i></div>
+      <small>📅 ${esc(KE_HOACH.nhip)}<br>🏷 Mỗi video đăng kèm <b>${esc(TINH[tinh()].tag)}</b> + mã video (#V01…#V20) ${esc(KE_HOACH.ma)}</small></div>
+      <div class="gy-tuan">${TUYEN.map(t => { const l = t === 'Tất cả' ? tat : theTuan(t); return `<button type="button" data-loc="${esc(t)}" class="${t === loc ? 'dang' : ''}${t === tn ? ' nay' : ''}"><b>${esc(t)}</b><small>${soDa(l)}/${l.length}${t === tn ? ' · nay' : ''}</small></button>`; }).join('')}</div>
+      <div class="gy-ds">${loc === 'Tất cả' ? TUYEN.slice(1).map(t => `<h4 class="gy-nhom">${esc(t)}${t === tn ? ' · tuần này' : ''} <small>${NGAY_TUAN[t]} · đã gửi ${soDa(theTuan(t))}/${theTuan(t).length}</small></h4>` + theTuan(t).map(the).join('')).join('') : tat.filter(({ y }) => y.tuan === loc).map(the).join('')}</div>`;
     nd.querySelectorAll('[data-loc]').forEach(b => b.onclick = () => { loc = b.dataset.loc; veYTuong(); });
     nd.querySelectorAll('[data-gui]').forEach(b => b.onclick = () => guiTheo(yt()[+b.dataset.gui]));
+    nd.querySelectorAll('[data-xem]').forEach(b => b.onclick = () => moVideo(b.dataset.xem));
     nd.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => { yAI = +b.dataset.ai; ve('ai'); });
     nd.querySelectorAll('[data-cap]').forEach(b => b.onclick = async () => { const [i, k] = b.dataset.cap.split(':').map(Number); try { await navigator.clipboard.writeText(caps(yt()[i])[k]); b.textContent = '✓ Đã chép'; } catch { b.textContent = 'Chưa chép được'; } setTimeout(() => b.textContent = '📋 Chép', 1800); });
   }

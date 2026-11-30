@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xưởng Dựng Video · OPPO KV Huế</title>
-<link rel="stylesheet" href="css/xuong.css?v=0.14.1">
+<link rel="stylesheet" href="css/xuong.css?v=0.15.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0c11">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -20,6 +20,7 @@
     <b id="mtTen"></b>
     <button type="button" data-mt="tongquan" class="chi-ad">📋 Tổng quan xưởng</button>
     <button type="button" data-mt="pg" class="chi-ad">👥 Danh sách PG</button>
+    <button type="button" data-mt="huongdan">📖 Hướng dẫn</button>
     <button type="button" data-mt="doimk">🔑 Đổi mật khẩu</button>
     <button type="button" data-mt="thoat">🚪 Đăng xuất</button>
     <button type="button" data-mt="dong" class="mt-dong">Đóng</button>
@@ -33,12 +34,13 @@
       <h1>Đăng nhập</h1>
       <p class="mo">Dùng mã nhân viên của bạn.</p>
       <form id="fDangNhap" autocomplete="on">
-        <label>Mã nhân viên<input id="ma" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="vd: 15070054" required></label>
+        <label>Mã nhân viên<input id="ma" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="vd: 12345678" required></label>
         <label>Mật khẩu<span class="o-mk"><input id="mk" type="password" autocomplete="current-password" required><button type="button" class="hien-mk" data-cho="mk">Hiện</button></span></label>
         <button class="chinh" type="submit">Đăng nhập</button>
         <p id="loiDN" class="loi"></p>
       </form>
       <p class="nho">Quên mật khẩu? Nhắn anh Lợi để đặt lại.</p>
+      <button type="button" class="phu rong mt8" data-hd>📖 Xem hướng dẫn dùng xưởng</button>
     </div>
   </section>
 
@@ -64,6 +66,7 @@
       <h2 id="chaoTen"></h2>
       <ol class="buoc"><li><b>Gửi video gốc</b> — clip quay mặt, cảnh máy, ảnh</li><li><b>Xưởng dựng</b> chuẩn kênh, trả về trong ngày</li><li><b>Xem, tải về đăng TikTok</b> — muốn sửa thì nhắn xưởng</li></ol>
       <button id="nutGui" class="chinh lon" type="button">＋ Gửi video gốc</button>
+      <button type="button" class="lien-ket" data-hd>📖 Xem hướng dẫn dùng xưởng</button>
     </div>
     <div class="the ke-hoach" id="theKeHoach"></div>
     <div class="dau-muc"><h3>Video của tôi</h3><button id="lamMoi" class="phu" type="button">↻ Làm mới</button></div>
@@ -100,10 +103,20 @@
     <button class="quay-lai" data-ve="chinh" type="button">← Trang chính</button>
     <div class="the">
       <h2>💡 Nội dung tháng 12</h2>
-      <div id="gyTinh" class="chip-hang"></div>
-      <div class="chip-hang gy-tab mt8"><button type="button" data-gy="y" class="dang">📅 20 video</button><button type="button" data-gy="ai">✍️ Nhờ AI viết</button><button type="button" data-gy="quay">🎥 Cách quay</button><button type="button" data-gy="dang">✅ Trước khi đăng</button></div>
+      <div id="gyTinh" class="gy-tinh"></div>
+      <div class="gy-tab mt8"><button type="button" data-gy="y" class="dang"><span>📅</span>20 video</button><button type="button" data-gy="quay"><span>🎥</span>Cách quay</button><button type="button" data-gy="dang"><span>✅</span>Trước khi đăng</button><button type="button" data-gy="ai"><span>✍️</span>Nhờ AI viết</button></div>
       <div id="gyNoiDung" class="gy-noi-dung"></div>
     </div>
+  </section>
+
+  <!-- HƯỚNG DẪN (3 ảnh) -->
+  <section id="mHuongDan" class="man an">
+    <button id="veTuHD" class="quay-lai" type="button">← Quay lại</button>
+    <div class="the">
+      <h2>📖 Hướng dẫn dùng xưởng</h2>
+      <p class="mo">3 ảnh: ① Bắt đầu · ② Quay &amp; gửi · ③ Nhận video &amp; sửa. Nhấn giữ ảnh để lưu về máy.</p>
+    </div>
+    <div id="hdAnh" class="hd-anh"></div>
   </section>
 
   <!-- GỬI VIDEO GỐC -->
@@ -148,8 +161,8 @@
   </section>
 </main>
 <p id="bao" class="bao an"></p>
-<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.14.1</span></footer>
-<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.14.1", "./js/may.js": "./js/may.js?v=0.14.1", "./js/goiy-xuong.js": "./js/goiy-xuong.js?v=0.14.1", "./js/goiy.js": "./js/goiy.js?v=0.14.1", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.14.1"}}</script>
-<script type="module" src="js/xuong.js?v=0.14.1"></script>
+<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.15.0</span></footer>
+<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.15.0", "./js/may.js": "./js/may.js?v=0.15.0", "./js/goiy-xuong.js": "./js/goiy-xuong.js?v=0.15.0", "./js/goiy.js": "./js/goiy.js?v=0.15.0", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.15.0"}}</script>
+<script type="module" src="js/xuong.js?v=0.15.0"></script>
 </body>
 </html>
