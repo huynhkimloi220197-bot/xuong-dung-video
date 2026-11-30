@@ -222,3 +222,11 @@ details.gy-y summary::-webkit-details-marker { display: none; }
 header button { white-space: nowrap; }
 @media (max-width: 760px) { .logo { font-size: 18px; white-space: nowrap; } .chu-nut { display: none; } header { gap: 8px; } }
 .y-dang { scroll-margin-top: 80px; }
+
+/* caption sửa được + caption trong ý tưởng */
+.khu-cap { margin-top: 12px; padding: 12px 14px; background: var(--the); border: 1px solid var(--vien); border-radius: 16px; }
+.khu-cap b { font-family: 'BVX'; } .khu-cap .dem { margin-left: auto; color: var(--mo); font-size: 12px; }
+#capVan { width: 100%; margin-top: 6px; font-size: 14px; line-height: 1.5; }
+.gy-cap { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; padding: 8px 10px; background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.18); border-radius: 10px; font-size: 13px; }
+.gy-cap span { flex: 1; } .gy-cap button { flex: none; padding: 4px 9px; font-size: 12px; }
+.gy-tinh { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .gy-tinh button { border-radius: 99px; padding: 6px 13px; font-size: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--vien); } .gy-tinh button.dang { background: rgba(255,200,61,.18); border-color: var(--vang); color: var(--vang); font-family: 'BVX'; }

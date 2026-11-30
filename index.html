@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xưởng Dựng Video</title>
-<link rel="stylesheet" href="css/app2.css?v=0.6.1">
+<link rel="stylesheet" href="css/app2.css?v=0.6.2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1115">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -19,7 +19,8 @@
   <span class="ban" id="ban"></span>
 </header>
 <section id="khuGoiY" class="khu-goi-y an">
-  <div class="gy-dau"><h2>💡 Gợi ý nội dung · PG khu vực Huế</h2><button id="dongGoiY" class="phu-btn">✕ Đóng</button></div>
+  <div class="gy-dau"><h2>💡 Gợi ý nội dung · PG khu vực Huế · Quảng Trị · Quảng Bình</h2><button id="dongGoiY" class="phu-btn">✕ Đóng</button></div>
+  <div id="gyTinh" class="gy-tinh"></div>
   <div class="gy-tab"><button data-gy="y" class="dang">Ý tưởng video</button><button data-gy="ai">Nhờ AI viết kịch bản</button><button data-gy="quay">Mẹo quay</button><button data-gy="dang">Trước khi đăng</button></div>
   <div id="gyNoiDung"></div>
 </section>
@@ -36,7 +37,7 @@
 
 <main>
   <section class="cot-trai">
-    <button id="moGoiY2" class="goi-y-the">💡 Chưa biết quay gì? <b>Xem 18 gợi ý video cho PG Huế</b> →</button>
+    <button id="moGoiY2" class="goi-y-the">💡 Chưa biết quay gì? <b>Xem 18 gợi ý video cho PG Huế · Quảng Trị · Quảng Bình</b> →</button>
     <div id="yDangDung" class="y-dang an"></div>
     <label id="tha" class="tha">
       <input type="file" id="chonFile" accept="video/*,audio/*" multiple class="an-nhe">
@@ -71,7 +72,10 @@
       <button id="taiKhongNhac" class="phu-btn">Bản không nhạc</button>
       <button id="taiBia" class="phu-btn">Ảnh bìa</button>
     </div>
-    <div id="caption" class="goi-y an" title="Bấm để chép"></div>
+    <div id="caption" class="khu-cap an"><div class="hang"><b>Caption để dán vào TikTok</b><span class="dem" id="capSo"></span></div>
+      <textarea id="capVan" rows="4"></textarea>
+      <div class="hang"><button id="capChep" class="chinh">📋 Chép caption</button><button id="capKhac" class="phu-btn">🔄 Gợi ý khác</button><span id="capBao" class="ok"></span></div>
+      <div class="nho">Sửa thoải mái trước khi chép · không ghi số điện thoại, Zalo · giữ 1 câu hỏi để người xem bình luận</div></div>
     <div id="soat" class="soat an"></div>
     <div id="khuGopY" class="the an">
       <h3>Góp ý để sửa</h3>
@@ -99,7 +103,7 @@
   <div id="trangThai" class="trang-thai"></div>
   <div id="bang"></div>
 </section>
-<script type="importmap">{"imports": {"./js/app.js": "./js/app.js?v=0.6.1", "./js/app2.js": "./js/app2.js?v=0.6.1", "./js/audio.js": "./js/audio.js?v=0.6.1", "./js/bocuc.js": "./js/bocuc.js?v=0.6.1", "./js/config.js": "./js/config.js?v=0.6.1", "./js/daodien.js": "./js/daodien.js?v=0.6.1", "./js/effects.js": "./js/effects.js?v=0.6.1", "./js/engine.js": "./js/engine.js?v=0.6.1", "./js/goiy-ui.js": "./js/goiy-ui.js?v=0.6.1", "./js/goiy.js": "./js/goiy.js?v=0.6.1", "./js/gopy.js": "./js/gopy.js?v=0.6.1", "./js/hieuung.js": "./js/hieuung.js?v=0.6.1", "./js/mat.js": "./js/mat.js?v=0.6.1", "./js/may.js": "./js/may.js?v=0.6.1", "./js/nghe.js": "./js/nghe.js?v=0.6.1", "./js/tiengviet.js": "./js/tiengviet.js?v=0.6.1", "./js/timeline.js": "./js/timeline.js?v=0.6.1", "./js/tudong.js": "./js/tudong.js?v=0.6.1", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.6.1"}}</script>
-<script type="module" src="js/app2.js?v=0.6.1"></script>
+<script type="importmap">{"imports": {"./js/app.js": "./js/app.js?v=0.6.2", "./js/app2.js": "./js/app2.js?v=0.6.2", "./js/audio.js": "./js/audio.js?v=0.6.2", "./js/bocuc.js": "./js/bocuc.js?v=0.6.2", "./js/config.js": "./js/config.js?v=0.6.2", "./js/daodien.js": "./js/daodien.js?v=0.6.2", "./js/effects.js": "./js/effects.js?v=0.6.2", "./js/engine.js": "./js/engine.js?v=0.6.2", "./js/goiy-ui.js": "./js/goiy-ui.js?v=0.6.2", "./js/goiy.js": "./js/goiy.js?v=0.6.2", "./js/gopy.js": "./js/gopy.js?v=0.6.2", "./js/hieuung.js": "./js/hieuung.js?v=0.6.2", "./js/mat.js": "./js/mat.js?v=0.6.2", "./js/may.js": "./js/may.js?v=0.6.2", "./js/nghe.js": "./js/nghe.js?v=0.6.2", "./js/tiengviet.js": "./js/tiengviet.js?v=0.6.2", "./js/timeline.js": "./js/timeline.js?v=0.6.2", "./js/tudong.js": "./js/tudong.js?v=0.6.2", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.6.2"}}</script>
+<script type="module" src="js/app2.js?v=0.6.2"></script>
 </body>
 </html>
