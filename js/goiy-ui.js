@@ -53,7 +53,7 @@ export function ganGoiY({ dungYTuong, layCuaHang, layTag, doiTinh }) {
         <label>Máy dùng để demo<select id="gyMay">${[...MAY.map(m => m.ten), 'Máy khác'].map(m => `<option ${m === nho('xd_gy_may') ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
       </div>
       <textarea id="gyNhac" readonly></textarea>
-      <div class="hang"><button class="chinh" id="gyChep">📋 Chép lời nhắc</button><a class="nut-lk" href="https://chatgpt.com/" target="_blank" rel="noopener">Mở ChatGPT ↗</a><a class="nut-lk" href="https://gemini.google.com/" target="_blank" rel="noopener">Mở Gemini ↗</a><span id="gyDaChep" class="ok"></span></div>
+      <div class="hang"><button class="chinh" id="gyChep">📋 Chép lời nhắc</button><button class="nut-lk" id="gyMoGPT">Mở ChatGPT (điền sẵn) ↗</button><button class="nut-lk" id="gyMoGem">Mở Gemini ↗</button><span id="gyDaChep" class="ok"></span></div>
       <div class="nho">Nhận kịch bản xong: đọc to 1 lượt, câu khó nói thì sửa theo cách nói của mình; chỗ AI ghi [CẦN KIỂM] thì kiểm trên máy hoặc hỏi Sale; quay theo danh sách cảnh rồi thả video vào đây.</div>`;
     const cap = () => {
       const may = $('#gyMay').value;
@@ -61,6 +61,10 @@ export function ganGoiY({ dungYTuong, layCuaHang, layTag, doiTinh }) {
       $('#gyNhac').value = loiNhac({ ten: $('#gyTen').value.trim() || '[tên bạn]', shop: $('#gyShop').value.trim() || '[cửa hàng]', tinh: tinhDangChon(), chuDe: $('#gyChuDe').value, y: Y_TUONG[+$('#gyY').value], may: may === 'Máy khác' ? '[máy demo]' : 'OPPO ' + may });
     };
     nd.querySelectorAll('input,select').forEach(e => { e.oninput = cap; e.onchange = cap; }); cap();
+    // mở ChatGPT / Gemini: tự chép lời nhắc trước (ChatGPT nhận lời nhắc qua đường link ?q= nên điền sẵn luôn)
+    const moAI = (url, bao) => { navigator.clipboard?.writeText($('#gyNhac').value).catch(() => {}); window.open(url, '_blank', 'noopener'); $('#gyDaChep').textContent = bao; };
+    $('#gyMoGPT').onclick = () => moAI('https://chatgpt.com/?q=' + encodeURIComponent($('#gyNhac').value), '✓ Đã mở ChatGPT với lời nhắc điền sẵn (cũng đã chép, nếu ô chat trống thì dán vào)');
+    $('#gyMoGem').onclick = () => moAI('https://gemini.google.com/app', '✓ Đã chép lời nhắc — vào Gemini nhấn giữ ô chat → Dán');
     $('#gyChep').onclick = async () => { try { await navigator.clipboard.writeText($('#gyNhac').value); $('#gyDaChep').textContent = '✓ Đã chép — dán vào ChatGPT hoặc Gemini'; } catch { $('#gyNhac').select(); document.execCommand('copy'); $('#gyDaChep').textContent = '✓ Đã chép'; } };
   }
   function veDs(tieuDe, ds) { nd.innerHTML = `<h3>${esc(tieuDe)}</h3><ul class="gy-ul">${ds.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`; }

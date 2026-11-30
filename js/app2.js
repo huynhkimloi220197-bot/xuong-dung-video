@@ -8,7 +8,7 @@ import { MAY } from './may.js';
 import { TEN_LOAI_VIDEO } from './daodien.js';
 import { ganGoiY, tinhDangChon, yTuongNay } from './goiy-ui.js';
 import { TINH, capCau } from './goiy.js';
-const PHIEN_BAN = '0.6.3';
+const PHIEN_BAN = '0.6.4';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
