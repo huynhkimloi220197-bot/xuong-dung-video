@@ -8,7 +8,7 @@ import { MAY } from './may.js';
 import { TEN_LOAI_VIDEO } from './daodien.js';
 import { ganGoiY, tinhDangChon, yTuongNay } from './goiy-ui.js';
 import { TINH, capCau } from './goiy.js';
-const PHIEN_BAN = '0.6.2';
+const PHIEN_BAN = '0.6.3';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -25,8 +25,9 @@ datMoHinh(false); try { localStorage.removeItem('xd_cdChinhXac'); } catch { }   
 async function kiemBan() { try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const v = (await r.json()).phien_ban; if (v && v !== PHIEN_BAN) $('#banMoi').classList.remove('an'); } catch { } }
 $('#taiLai').onclick = () => location.reload(); kiemBan(); setInterval(kiemBan, 600000);
 // hashtag luôn thêm (mỗi PG/kênh tự đặt 1 lần)
-// hashtag mặc định theo tỉnh (#OPPOHuế / #OPPOQuảngTrị / #OPPOQuảngBình); PG sửa tay thì giữ bản của PG
-const tagMacDinh = k => `#oppo ${TINH[k].tag}`, laTagMacDinh = v => !v || Object.keys(TINH).some(k => v.trim() === tagMacDinh(k)) || v.trim() === '#oppo';
+// hashtag mặc định theo tỉnh, KHÔNG DẤU (#OPPOHue / #OPPOQuangTri / #OPPOQuangBinh); PG sửa tay thì giữ bản của PG
+const tagMacDinh = k => `#oppo ${TINH[k].tag}`, TAG_CU = ['#oppo', '#oppo #OPPOHuế', '#oppo #OPPOQuảngTrị', '#oppo #OPPOQuảngBình'];   // bản cũ có dấu → coi như mặc định, tự đổi sang không dấu
+const laTagMacDinh = v => !v || Object.keys(TINH).some(k => v.trim() === tagMacDinh(k)) || TAG_CU.includes(v.trim());
 const cdTag = $('#cdTag'); try { const v = localStorage.getItem('xd_tag'); cdTag.value = v && !laTagMacDinh(v) ? v : tagMacDinh(tinhDangChon()); } catch { cdTag.value = tagMacDinh(tinhDangChon()); }
 cdTag.onchange = () => { try { localStorage.setItem('xd_tag', cdTag.value.trim()); } catch { } if (ban[dangXem]) veCaption(ban[dangXem].kh); };   // đổi hashtag → caption đổi theo
 const DIEN_THOAI = matchMedia('(max-width: 760px)').matches;

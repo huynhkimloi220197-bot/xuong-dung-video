@@ -4,11 +4,11 @@
 // Không ghi thông số/giá cụ thể (giá và khuyến mãi luôn hỏi Sale).
 export const KHU_VUC = { ten: 'Huế · Quảng Trị · Quảng Bình' };
 export const TINH = {
-  hue: { ten: 'Huế', tag: '#OPPOHuế', T: '#hue', CHAN_DUNG: 'Đại Nội', T_CHAN_DUNG: '#dainoihue', MON: 'bún bò, cơm hến', T_MON: '#amthuchue',
+  hue: { ten: 'Huế', tag: '#OPPOHue', T: '#hue', CHAN_DUNG: 'Đại Nội', T_CHAN_DUNG: '#dainoihue', MON: 'bún bò, cơm hến', T_MON: '#amthuchue',
     DEM: 'cầu Trường Tiền', T_DEM: '#cautruongtien', CANH: 'chùa Thiên Mụ', T_CANH: '#chuathienmu', SONG: 'sông Hương', T_SONG: '#songhuong', SV: 'sinh viên Huế', T_SV: '#sinhvienhue' },
-  qtri: { ten: 'Quảng Trị', tag: '#OPPOQuảngTrị', T: '#quangtri', CHAN_DUNG: 'Thành cổ Quảng Trị', T_CHAN_DUNG: '#thanhcoquangtri', MON: 'bánh ướt, cháo bột', T_MON: '#amthucquangtri',
+  qtri: { ten: 'Quảng Trị', tag: '#OPPOQuangTri', T: '#quangtri', CHAN_DUNG: 'Thành cổ Quảng Trị', T_CHAN_DUNG: '#thanhcoquangtri', MON: 'bánh ướt, cháo bột', T_MON: '#amthucquangtri',
     DEM: 'bờ sông Thạch Hãn', T_DEM: '#songthachhan', CANH: 'cầu Hiền Lương', T_CANH: '#cauhienluong', SONG: 'sông Thạch Hãn', T_SONG: '#songthachhan', SV: 'học sinh, sinh viên Quảng Trị', T_SV: '#quangtri' },
-  qbinh: { ten: 'Quảng Bình', tag: '#OPPOQuảngBình', T: '#quangbinh', CHAN_DUNG: 'biển Nhật Lệ', T_CHAN_DUNG: '#biennhatle', MON: 'cháo canh, bánh bột lọc', T_MON: '#amthucquangbinh',
+  qbinh: { ten: 'Quảng Bình', tag: '#OPPOQuangBinh', T: '#quangbinh', CHAN_DUNG: 'biển Nhật Lệ', T_CHAN_DUNG: '#biennhatle', MON: 'cháo canh, bánh bột lọc', T_MON: '#amthucquangbinh',
     DEM: 'cầu Nhật Lệ', T_DEM: '#caunhatle', CANH: 'Quảng Bình Quan', T_CANH: '#quangbinhquan', SONG: 'bờ biển Nhật Lệ', T_SONG: '#biennhatle', SV: 'học sinh, sinh viên Quảng Bình', T_SV: '#quangbinh' },
 };
 export const TINH_MAC_DINH = 'hue';
@@ -154,7 +154,7 @@ export const KIEM_DANG = [
   'Giá và khuyến mãi đã hỏi Sale.',
   'Video khuyến mãi: bật "Tiết lộ nội dung thương mại" → "Thương hiệu của bạn".',
   'Không có số điện thoại, Zalo trong video và caption.',
-  'Caption: 1 câu nói video giúp gì + 1 câu hỏi cho người xem + hashtag tỉnh (#OPPOHuế / #OPPOQuảngTrị / #OPPOQuảngBình — web tự thêm).',
+  'Caption: 1 câu nói video giúp gì + 1 câu hỏi cho người xem + hashtag tỉnh không dấu (#OPPOHue / #OPPOQuangTri / #OPPOQuangBinh — web tự thêm).',
   'Đăng xong trả lời bình luận trong 2 giờ đầu.',
 ];
 
