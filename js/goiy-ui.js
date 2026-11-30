@@ -1,6 +1,6 @@
 // Giao diện GỢI Ý NỘI DUNG: ý tưởng video (lọc theo tuyến), ghép lời nhắc AI, mẹo quay, kiểm trước khi đăng.
 // "Dùng ý tưởng này" → điền chữ cho video không nói + nhắc câu mở/dàn ý ngay ở phần chọn video.
-import { TUYEN, CHU_DE, MEO_QUAY, KIEM_DANG, loiNhac, KHU_VUC, capYTuong, TINH, TINH_MAC_DINH, yTuongTheoTinh } from './goiy.js';
+import { TUYEN, CHU_DE, MEO_QUAY, KIEM_DANG, loiNhac, KHU_VUC, capYTuong, TINH, TINH_MAC_DINH, yTuongTheoTinh, KE_HOACH } from './goiy.js';
 import { MAY } from './may.js';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,9 +27,11 @@ export function ganGoiY({ dungYTuong, layCuaHang, layTag, doiTinh }) {
   }
   function veYTuong() {
     const ds = Y_TUONG.map((y, i) => ({ y, i })).filter(({ y }) => loc === 'Tất cả' || y.tuyen === loc);
-    nd.innerHTML = `<div class="gy-loc">${TUYEN.map(t => `<button data-loc="${esc(t)}" class="${t === loc ? 'dang' : ''}">${esc(t)}</button>`).join('')}</div>
-      <div class="gy-ds">${ds.map(({ y, i }) => `<details class="gy-y"><summary><span class="gy-so">${i + 1}</span><span class="gy-ten"><b>${esc(y.ten)}</b><small>${esc(y.tuyen)} · ${esc(y.giay)} giây</small></span></summary>
-        <div class="gy-nd"><div class="nho">${esc(y.muc)}</div>
+    const tagT = TINH[tinhDangChon()].tag;
+    nd.innerHTML = `<div class="gy-kh"><span>📅 ${esc(KE_HOACH.nhip)}</span><span>🏷 Đăng kèm <b>${esc(tagT)} #V01…#V20</b> ${esc(KE_HOACH.ma)}</span></div>
+      <div class="gy-loc">${TUYEN.map(t => `<button data-loc="${esc(t)}" class="${t === loc ? 'dang' : ''}">${esc(t)}</button>`).join('')}</div>
+      <div class="gy-ds">${ds.map(({ y, i }) => `<details class="gy-y"><summary><span class="gy-so">${y.so || i + 1}</span><span class="gy-ten"><b>${esc(y.ten)}</b><small>${esc(y.tuan || y.tuyen)}${y.loai ? ' · ' + esc(y.loai) : ''} · ${esc(y.giay)} giây</small></span></summary>
+        <div class="gy-nd"><div class="nho">${esc(y.muc)}</div>${y.ma ? `<div class="ma-dang">🏷 Đăng kèm <b>${esc(tagT)} ${esc(y.ma)}</b></div>` : ''}
         <div class="mo">🎬 Câu mở: “${esc(y.mo)}”</div>
         <b>Dàn ý</b><ol>${y.dan.map(d => `<li>${esc(d)}</li>`).join('')}</ol>
         <b>Cảnh quay</b><div>${esc(y.canh)}</div>
