@@ -64,7 +64,7 @@ export function soiVideo(kh, ds, { coYTuong = false } = {}) {
     const cau = loi1.map(w => w.chu).join(' ');
     if (kh.loai !== 'meo') them(timMay(cau).length > 0 || !!kh.may, 'Có nhắc tên máy', { muc: 'nhac', chu: 'Chưa nhắc tên máy', goiY: 'Nói tên máy trong video hoặc chạm chọn máy để web gắn nhãn.' });
     them(/\?/.test(cau.split(/[.!]/).slice(-3).join(' ')) || coYTuong, 'Cuối video có câu hỏi kéo bình luận', { muc: 'nhac', chu: 'Cuối video chưa có câu hỏi', goiY: 'Kết bằng 1 câu hỏi, vd "Bạn thấy máy này thế nào?" — caption web đã thêm sẵn.' });
-    const nhanh = (kh.cum || []).filter(c => { const d = Math.max(0.3, c.at(-1).ue - c[0].us); return c.map(w => w.chu).join(' ').length / d > 22; }).length;
+    const cm = kh.cum || [], nhanh = cm.filter((c, i) => { const n = cm[i + 1], a = c[0].us - 0.08, e = n ? Math.min(n[0].us - 0.08, c.at(-1).ue + 0.6) : c.at(-1).ue + 0.5; return c.map(w => w.chu).join(' ').length / Math.max(0.3, e - a) > 22; }).length;   // ký tự / giây theo thời gian dòng chữ HIỆN trên màn
     them(nhanh <= Math.max(1, 0.2 * (kh.cum || []).length), 'Phụ đề đọc kịp', { muc: 'nhac', chu: 'Phụ đề chạy nhanh', goiY: 'Nói chậm lại, hoặc gõ góp ý "chậm hơn".' });
   } else them((kh.chen || []).length + (kh.hieu || []).length >= 2, 'Video không nói có đủ chữ', { muc: 'nhac', chu: 'Video không nói mà ít chữ', goiY: 'Gõ vài ý chính (mỗi dòng 1 ý) hoặc chọn 1 ý tưởng trong 💡 Gợi ý.' });
   const coMat = ds.filter(r => !r.laAm && r.mat?.some(m => m.b)).length;

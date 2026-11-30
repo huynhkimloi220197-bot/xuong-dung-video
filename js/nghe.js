@@ -142,8 +142,12 @@ export async function nghe(x, bao = () => {}, khoa = null) {
 }
 
 // gom chữ thành cụm ≤5 chữ hoặc ngắt ở dấu câu
-export function gomCum(ws) {
-  const cum = []; let cur = [];
-  for (const w of ws) { cur.push(w); if (cur.length >= 5 || /[,.?!]$/.test(w.chu)) { cum.push(cur); cur = []; } }
+export function gomCum(ws) {   // ≤ 5 chữ và ≤ 26 ký tự/dòng (tên máy dài như "ColorOS 17" vẫn đọc kịp trên điện thoại)
+  const cum = []; let cur = [], dai = 0;
+  for (const w of ws) {
+    if (cur.length && dai + 1 + w.chu.length > 26) { cum.push(cur); cur = []; dai = 0; }
+    dai += w.chu.length + (cur.length ? 1 : 0); cur.push(w);
+    if (cur.length >= 5 || /[,.?!]$/.test(w.chu)) { cum.push(cur); cur = []; dai = 0; }
+  }
   if (cur.length) cum.push(cur); return cum;
 }
