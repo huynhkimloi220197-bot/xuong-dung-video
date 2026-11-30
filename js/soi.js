@@ -46,7 +46,7 @@ export function soiClip(r) {
     const dai = r.chu.reduce((s, w) => s + Math.max(0, w.ue - w.us), 0), am = r.chu.reduce((s, w) => s + w.chu.split(' ').length, 0);
     if (dai > 2 && am / dai > 7) kq.push({ muc: 'nhac', nhom: 'tieng', chu: 'Nói hơi nhanh', goiY: 'Nói chậm lại một chút để người xem nghe kịp và phụ đề đọc kịp.' });
   }
-  if (r.loiNghe) kq.push({ muc: 'loi', nhom: 'nghe', chu: 'Chưa nghe được lời nói (mạng yếu?)', goiY: 'Có wifi thì bấm "Dựng kiểu khác" để nghe lại.' });
+  if (r.loiNghe) kq.push({ muc: 'loi', nhom: 'nghe', chu: 'Chưa nghe được lời nói (mạng yếu?)', goiY: 'Có wifi thì bấm "Đổi kiểu" để nghe lại.' });
   return kq;
 }
 
@@ -63,7 +63,8 @@ export function soiVideo(kh, ds, { coYTuong = false } = {}) {
     them(t1 <= 4.5, 'Câu mở ngắn gọn', { muc: 'nhac', chu: `Câu mở dài ${g1(t1)} giây`, goiY: 'Nói ý chính trong 3 giây đầu, chi tiết để sau.' });
     const cau = loi1.map(w => w.chu).join(' ');
     if (kh.loai !== 'meo') them(timMay(cau).length > 0 || !!kh.may, 'Có nhắc tên máy', { muc: 'nhac', chu: 'Chưa nhắc tên máy', goiY: 'Nói tên máy trong video hoặc chạm chọn máy để web gắn nhãn.' });
-    them(/\?/.test(cau.split(/[.!]/).slice(-3).join(' ')) || coYTuong, 'Cuối video có câu hỏi kéo bình luận', { muc: 'nhac', chu: 'Cuối video chưa có câu hỏi', goiY: 'Kết bằng 1 câu hỏi, vd "Bạn thấy máy này thế nào?" — caption web đã thêm sẵn.' });
+    const cuoi3 = cau.split(/[.!]/).slice(-3).join(' ');   // câu hỏi có thể không có dấu "?" (bộ nghe bỏ dấu): "cảm thấy như thế nào thì để lại bình luận nhé"
+    them(/\?/.test(cuoi3) || /(thế nào|ra sao|như nào|nghĩ sao|thấy sao|có nên|nên chọn|máy nào|bao nhiêu)/i.test(cuoi3) || coYTuong, 'Cuối video có câu hỏi kéo bình luận', { muc: 'nhac', chu: 'Cuối video chưa có câu hỏi', goiY: 'Kết bằng 1 câu hỏi, vd "Bạn thấy máy này thế nào?" — caption web đã thêm sẵn.' });
     const cm = kh.cum || [], nhanh = cm.filter((c, i) => { const n = cm[i + 1], a = c[0].us - 0.08, e = n ? Math.min(n[0].us - 0.08, c.at(-1).ue + 0.6) : c.at(-1).ue + 0.5; return c.map(w => w.chu).join(' ').length / Math.max(0.3, e - a) > 22; }).length;   // ký tự / giây theo thời gian dòng chữ HIỆN trên màn
     them(nhanh <= Math.max(1, 0.2 * (kh.cum || []).length), 'Phụ đề đọc kịp', { muc: 'nhac', chu: 'Phụ đề chạy nhanh', goiY: 'Nói chậm lại, hoặc gõ góp ý "chậm hơn".' });
   } else them((kh.chen || []).length + (kh.hieu || []).length >= 2, 'Video không nói có đủ chữ', { muc: 'nhac', chu: 'Video không nói mà ít chữ', goiY: 'Gõ vài ý chính (mỗi dòng 1 ý) hoặc chọn 1 ý tưởng trong 💡 Gợi ý.' });

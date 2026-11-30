@@ -5,6 +5,13 @@ const giay = s => { const m = String(s).match(/(\d+)[:h'](\d+)/); return m ? +m[
 const MAU = { vàng: [255, 200, 61], đỏ: [254, 44, 85], xanh: [110, 190, 255], 'xanh lá': [60, 220, 120], trắng: [255, 255, 255], hồng: [255, 90, 220], cam: [255, 140, 40] };
 
 const LUAT = [
+  // kiểu chữ / kiểu mở đầu / phụ đề cảnh máy (0.11)
+  [/(bỏ|tắt|không|đừng)( cần)? (chạy )?(phụ đề|chữ) (ở |trên )?(cảnh máy|cảnh minh hoạ|cảnh minh họa)/i, (g) => { g.phuDeCanh = false; return 'Chỉ chạy phụ đề ở cảnh người nói'; }],
+  [/^(đổi |dùng |chuyển )?(sang )?(kiểu|tông|màu) (chữ )?(vàng|k18)$/i, (g) => { g.chuDe = 'vang'; return 'Kiểu chữ vàng (K18)'; }],
+  [/^(đổi |dùng |chuyển )?(sang )?(kiểu|tông|màu) (chữ )?(xanh|kính)$/i, (g) => { g.chuDe = 'xanh'; return 'Kiểu chữ xanh, thẻ kính'; }],
+  [/(chữ (mở đầu |to )?(nằm )?sau lưng|sau lưng người)/i, (g) => { g.kieuHook = 'sau_nguoi'; return 'Chữ mở đầu nằm sau lưng người'; }],
+  [/(zoom xuyên chữ|xuyên chữ)/i, (g) => { g.kieuHook = 'xuyen'; return 'Mở đầu zoom xuyên chữ'; }],
+  [/(mở đầu|chữ mở đầu|hook) (dạng |kiểu )?(thẻ|khung) ?kính/i, (g) => { g.kieuHook = 'the'; return 'Chữ mở đầu trong thẻ kính'; }],
   // dựng tự động: câu nói lại, cảnh chèn, biểu tượng
   [/(giữ|không bỏ|đừng bỏ|để) (lại )?(cả )?(các )?(câu|đoạn) (lặp|nói lại|trùng)/i, (g) => { g.giuLap = true; return 'Giữ cả các câu nói lại (không tự bỏ câu lặp)'; }],
   [/(giữ|không bỏ|đừng bỏ|đừng cắt|không cắt) (tiếng |chữ )?(ừm|ừ|à|ờ|tiếng đệm)/i, (g) => { g.giuDem = true; return 'Giữ tiếng ừm/à (không tự cắt)'; }],
@@ -49,7 +56,7 @@ const LUAT = [
   [/ảnh bìa (ở|lúc|tại) (giây )?([\d:.,h']+)/i, (g, m) => { g.biaT = giay(m[3]); return `Ảnh bìa lấy ở giây ${giay(m[3])}`; }],
 ];
 
-export const MAU_CAU = ['nhanh hơn', 'bỏ đoạn từ giây 10 đến 15', 'thêm chữ "GIÁ CHỈ 5 TRIỆU" ở giây 3', 'hook là "CÓ GÌ MỚI?"', 'sửa "Renault" thành "Reno"',
+export const MAU_CAU = ['kiểu chữ vàng', 'chữ mở đầu sau lưng', 'bỏ phụ đề cảnh máy', 'nhanh hơn', 'bỏ đoạn từ giây 10 đến 15', 'thêm chữ "GIÁ CHỈ 5 TRIỆU" ở giây 3', 'hook là "CÓ GÌ MỚI?"', 'sửa "Renault" thành "Reno"',
   'chữ to hơn', 'không cần phụ đề', 'sáng hơn', 'zoom vào giây 7', 'bỏ nhạc', 'đổi kiểu chuyển cảnh', 'ảnh bìa ở giây 2',
   'chia đôi từ giây 8 đến 14', 'thẻ giá "15 TRIỆU" ở giây 20', 'bỏ hiệu ứng ở giây 12', 'tắt hiệu ứng tự động'];
 

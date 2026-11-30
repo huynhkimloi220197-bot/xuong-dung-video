@@ -2,6 +2,11 @@
 import { CHUAN } from './config.js';
 const { W, H } = CHUAN;
 export const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+// KIỂU CHỮ CỦA CẢ VIDEO (mọi chữ cùng 1 bộ màu, không lẫn lộn):
+// 'xanh' = kiểu video Thời tiết ColorOS 17 / 3 lý do X10 anh duyệt (thẻ kính, chữ trắng → xanh trời, phụ đề cả dòng nền tối)
+// 'vang' = kiểu K18 PRO (chữ vàng phát sáng, phụ đề chữ nảy ở cảnh người nói)
+export const MAU = { chuDe: 'xanh', nhan: CHUAN.mau.troi, sang: CHUAN.mau.troi };
+export function datChuDe(cd) { const v = cd === 'vang'; MAU.chuDe = v ? 'vang' : 'xanh'; MAU.nhan = v ? CHUAN.mau.vang : CHUAN.mau.troi; MAU.sang = v ? [255, 170, 60] : CHUAN.mau.troi; }
 export const ease = x => { x = Math.max(0, Math.min(1, x)); return 1 - (1 - x) ** 3; };
 export function nay(x) { // bật vượt rồi về 1
   if (x <= 0) return 0; if (x >= 1) return 1;
@@ -30,7 +35,7 @@ export function theKinh(ctx, [x0, y0, x1, y1], r = 36, toi = 0.3) {
 }
 
 // chữ tô gradient dọc (trắng → xanh trời) có quầng sáng
-export function chuGradient(ctx, txt, fam, px, cx, cy, s = 1, c1 = CHUAN.mau.trang, c2 = CHUAN.mau.troi, glow = CHUAN.mau.troi, alpha = 1) {
+export function chuGradient(ctx, txt, fam, px, cx, cy, s = 1, c1 = CHUAN.mau.trang, c2 = MAU.nhan, glow = MAU.sang, alpha = 1) {
   if (s <= 0.01 || alpha <= 0.01) return;
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(cx, cy); ctx.scale(s, s);
   ctx.font = font(fam, px); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -81,14 +86,38 @@ export function theHook(ctx, nho, lon, k = 1, box = CHUAN.an_toan.the_lon, lon2 
   }
 }
 
-// phụ đề: hiện cả cụm ≤5 chữ, chữ đã đọc sáng, từ khoá xanh trời, nền mờ vừa khít
-export function phuDe(ctx, cum, u, y = CHUAN.an_toan.y_phu_de) {
+// THẺ MỞ ĐẦU KÍNH (kiểu video Thời tiết / 3 lý do X10): dòng nhỏ + 1–2 dòng Anton chuyển màu; chữ dài tự xuống dòng, thấp hơn maxCao (không chạm tóc)
+export function boCucHook(ctx, nho, lon, rong = 780, maxCao = 420) {
+  const pn = nho ? vuaChu(ctx, nho, 'BVX', 44, rong) : 0, ws = lon.split(/\s+/).filter(Boolean);
+  let dong = [lon], px = vuaChu(ctx, lon, 'Anton', 150, rong);
+  if (px < 104 && ws.length >= 2) {   // 1 dòng thì chữ quá nhỏ → chia 2 dòng cân nhau
+    let tot = null;
+    for (let i = 1; i < ws.length; i++) { const d = [ws.slice(0, i).join(' '), ws.slice(i).join(' ')], p = Math.min(...d.map(x => vuaChu(ctx, x, 'Anton', 132, rong))); if (!tot || p > tot.p) tot = { p, d }; }
+    if (tot && tot.p > px * 1.12) { dong = tot.d; px = tot.p; }
+  }
+  const phu = 36 + (nho ? pn + 24 : 0) + 30, can = dong.length * 1.08;
+  if (phu + can * px > maxCao) px = Math.max(64, (maxCao - phu) / can);
+  return { pn, px, lh: px * 1.08, dong, cao: phu + can * px };
+}
+export function theMoDau(ctx, nho, bc, top, s = 1, alpha = 1) {
+  if (alpha <= 0.01) return; const cx = W / 2;
+  ctx.save(); ctx.globalAlpha = alpha; theKinh(ctx, [120, top, 960, top + bc.cao], 36, 0.28); ctx.restore();
+  let y = top + 36;
+  if (nho) { chu(ctx, nho, 'BVX', bc.pn, cx, y + bc.pn / 2, CHUAN.mau.trang, 0, s, alpha); y += bc.pn + 24; }
+  bc.dong.forEach((d, i) => chuGradient(ctx, d, 'Anton', bc.px, cx, y + bc.lh * (i + 0.5), s, undefined, undefined, undefined, alpha));
+}
+
+// phụ đề, 1 dòng ≤ 640px, nền tối vừa khít. kieu:
+//  'dong' = cả dòng trắng hiện cùng lúc, từ khoá tô màu chủ đề (kiểu bản code X10; cảnh máy luôn dùng kiểu này — chuẩn K18 không chạy chữ nảy ở cảnh máy)
+//  'nay'  = chữ đang nói vàng nảy, từ khoá khối vàng (kiểu K18, cảnh người nói)
+export function phuDe(ctx, cum, u, y = CHUAN.an_toan.y_phu_de, kieu = MAU.chuDe === 'vang' ? 'nay' : 'dong') {
   if (!cum) return;
-  let px = 52; const sp = 18; ctx.font = font('BVX', px);
+  let px = 52; const sp = kieu === 'dong' ? 15 : 18; ctx.font = font('BVX', px);
   let ws = cum.map(w => ctx.measureText(w.chu).width), tong = ws.reduce((a, b) => a + b, 0) + sp * (cum.length - 1);
   if (tong > 640) { px = Math.max(36, px * 640 / tong); ctx.font = font('BVX', px); ws = cum.map(w => ctx.measureText(w.chu).width); tong = ws.reduce((a, b) => a + b, 0) + sp * (cum.length - 1); }   // 1 dòng ≤ 640px (khung FB/TikTok)
-  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.41)'; ctx.beginPath(); ctx.roundRect(W / 2 - tong / 2 - 30, y - 42, tong + 60, 86, 28); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.fillStyle = `rgba(0,0,0,${kieu === 'dong' ? 0.5 : 0.41})`; ctx.beginPath(); ctx.roundRect(W / 2 - tong / 2 - 30, y - 42, tong + 60, 86, 28); ctx.fill(); ctx.restore();
   let x = W / 2 - tong / 2;
+  if (kieu === 'dong') { cum.forEach((w, i) => { chu(ctx, w.chu, 'BVX', px, x + ws[i] / 2, y, w.nhan ? MAU.nhan : CHUAN.mau.trang, 3); x += ws[i] + sp; }); return; }
   cum.forEach((w, i) => {
     const doc = u >= w.us - 0.06, sau = cum[i + 1], dang = doc && u < (sau ? sau.us - 0.06 : w.ue + 0.25);   // chữ đang nói: vàng, nảy nhẹ
     const k = dang ? 1.06 + 0.06 * Math.max(0, 1 - (u - w.us + 0.06) / 0.16) : 1;

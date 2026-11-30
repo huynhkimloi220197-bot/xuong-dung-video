@@ -308,3 +308,17 @@ header button { white-space: nowrap; }
 .gy-tab, .gy-loc, .gy-tinh { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .gy-tab::-webkit-scrollbar, .gy-loc::-webkit-scrollbar, .gy-tinh::-webkit-scrollbar { display: none; }
 .gy-tab button, .gy-loc button, .gy-tinh button { flex: none; }
 @media (max-width: 760px) { .gy-tab button { padding: 7px 12px; font-size: 14px; } .gy-tinh button { padding: 6px 11px; font-size: 13px; } }
+
+/* ===== SỬA CHỮ 0.11: PG sửa phụ đề / chữ mở đầu ngay trên điện thoại ===== */
+.khu-sua-chu { margin-top: 10px; }
+.khu-sua-chu .sc-dau { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.khu-sua-chu label { display: block; font-size: 13px; color: var(--mo); margin: 8px 0 0; }
+.khu-sua-chu input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font-size: 16px; }
+.sc-hook { padding-bottom: 8px; border-bottom: 1px solid var(--vien); }
+.sc-ds { display: flex; flex-direction: column; gap: 7px; max-height: 55vh; overflow-y: auto; margin: 10px 0; padding-right: 2px; }
+.sc-dong { display: flex; gap: 8px; align-items: center; }
+.sc-dong input { flex: 1; min-width: 0; margin: 0; padding: 9px 10px; }
+.sc-gio { flex: none; min-width: 54px; padding: 9px 6px; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--troi, #6ebeff); background: rgba(110,190,255,.08); border: 1px solid rgba(110,190,255,.25); border-radius: 10px; }
+.sc-cuoi { display: flex; gap: 10px; align-items: center; padding-top: 4px; }
+.sc-cuoi .chinh { flex: none; padding: 12px 16px; }
+.hang-nut.ba button { white-space: nowrap; padding: 11px 4px; font-size: 15px; }

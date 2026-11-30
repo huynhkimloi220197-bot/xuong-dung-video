@@ -4,7 +4,7 @@ import { Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink, Output, Mp
 import { CHUAN } from './config.js';
 import * as E from './effects.js';
 import { docAm, timGiu, ghep, canGiong, tronAm, sfx, db, SR, dbKhung, xuLyGiong, chuanLufs } from './audio.js';
-import { timMay, cacHook, loaiVideo } from './daodien.js';
+import { timMay, cacHook, loaiVideo, tachCau } from './daodien.js';
 import { suaTheoMay } from './tiengviet.js';
 import { nghe, gomCum } from './nghe.js';
 import { daoDien } from './daodien.js';
@@ -149,8 +149,27 @@ const truVung = (giu, bo) => bo?.length ? giu.flatMap(([a, b]) => { let ds = [[a
 // ---------- lập kế hoạch ----------
 // cd: { gop: kết quả góp ý (đã gộp), phuDe: bool }
 const KIEU = ['quet_sang', 'zoom', 'truot', 'chop_mat', 'loe'];
+// KIỂU DỰNG xoay vòng theo "Dựng kiểu khác": bộ màu chữ + kiểu mở đầu (mỗi video một vẻ, không "edit một màu").
+// Bản đầu = kiểu anh đã duyệt ở video 3 lý do X10 (thẻ kính xanh). Zoom xuyên chữ nền đen anh không thích → chỉ bật khi PG gõ góp ý.
+const KIEU_DUNG = [{ chuDe: 'xanh', hook: 'the' }, { chuDe: 'vang', hook: 'sau_nguoi' }, { chuDe: 'xanh', hook: 'sau_nguoi' }, { chuDe: 'vang', hook: 'the' }];
+// PG sửa chữ phụ đề trên điện thoại: thay cả dòng (khớp theo chữ, gần mốc giờ nhất) TRƯỚC khi bộ đạo diễn đọc lời → thẻ số, chữ mở đầu cũng đúng theo
+const chuanW = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function apSuaDong(chu, ds) {
+  for (const { cu, moi, t } of ds || []) {
+    const dich = chuanW(cu); if (!dich) continue; let tot = null;
+    for (let i = 0; i < chu.length; i++) {
+      let s = '', j = i; while (j < chu.length && s.length < dich.length) s += chuanW(chu[j++].chu);
+      if (s === dich && (!tot || Math.abs(chu[i].us - t) < Math.abs(chu[tot[0]].us - t))) tot = [i, j];
+    }
+    if (!tot) continue;
+    const [i, j] = tot, us = chu[i].us, ue = chu[j - 1].ue, tu = String(moi || '').trim().split(/\s+/).filter(Boolean), L = tu.reduce((s, w) => s + w.length + 1, 0) || 1;
+    let x = us; const moiW = tu.map(w => { const d = (ue - us) * (w.length + 1) / L, o = { chu: w, us: x, ue: x + d - 0.02, nhan: NHAN_TU.test(w.replace(/[,.?!]/g, '')) }; x += d; return o; });
+    chu.splice(i, j - i, ...moiW);
+  }
+}
 export function lapKeHoach(ds, cd) {
   const g = cd.gop || {}, nhanh = g.nhanh ?? 1, langCon = Math.max(0.08, CHUAN.am.nen_lang_con / nhanh), langToiDa = Math.max(0.15, CHUAN.am.nen_lang_toi_da / nhanh);
+  const kd = KIEU_DUNG[(g.bien || 0) % KIEU_DUNG.length], kieuHook = g.kieuHook || kd.hook;
   if (g.may) ds = ds.map(r => r.chu?.length ? { ...r, chu: suaTheoMay(r.chu, g.may) } : r);   // PG đã chọn máy: sửa tên máy nghe nhầm ("file chính" → Find X9)
   const doan = [], am = [], chu = []; let t = 0, so = (g.kieu || 0);
   const video = ds.filter(r => !r.laAm), broll = ds.filter(r => !r.laAm && !r.coLoi);
@@ -192,6 +211,8 @@ export function lapKeHoach(ds, cd) {
   }
   // CHEN CẢNH MINH HOẠ (như dựng tay): đoạn quay mặt nói liền > 3,5s → chèn 1,3–1,8s cảnh không lời, giọng vẫn chạy;
   // chèn đúng đầu 1 chữ; đoạn đầu video chèn ở ~2s để cảnh đổi trong 3 giây đầu (giữ người xem)
+  // chữ mở đầu nằm SAU LƯNG người: giữ cảnh người nói tới hết chữ mở đầu (không chèn cảnh, không zoom cắt giữa chừng làm chữ nhảy)
+  const c0 = tachCau(chu.slice().sort((a, b) => a.us - b.us))[0], doiMo = kieuHook === 'sau_nguoi' && c0 ? Math.max(2.5, Math.min(4, c0.t1 + 0.3)) + 0.15 : 2.0;
   if (broll.length && !g.khongChen) {
     let k = 0, cuoiB = -9; const moi = [];
     const dung = new Map(); for (const s of doan) if (!s.r.coLoi) { const v = dung.get(s.r) || []; v.push([s.a, s.b]); dung.set(s.r, v); }   // khúc cảnh đã chiếu
@@ -209,7 +230,7 @@ export function lapKeHoach(ds, cd) {
     for (const s of doan) {
       if (!(s.r.coLoi && !s.r.laAm) || s.dai < 3.5) { moi.push(s); continue; }
       const dai = Math.min(1.8, Math.max(1.3, s.dai * 0.3)), dau = s.t0 < 0.5;
-      const muons = s.dai >= 8 ? (dau ? [2.0, s.dai * 0.65] : [s.dai * 0.3, s.dai * 0.7]) : [dau ? 2.0 : Math.max(1.2, s.dai * 0.45)];
+      const muons = s.dai >= 8 ? (dau ? [doiMo, s.dai * 0.65] : [s.dai * 0.3, s.dai * 0.7]) : [dau ? doiMo : Math.max(1.2, s.dai * 0.45)];
       let cur = s;
       for (const m of muons) {
         const muon = s.t0 + m, lo = Math.max(cur.t0 + 0.8, cuoiB + 3.0), hi = Math.min(cur.t0 + cur.dai - dai - 0.6, t - dai - 2.5);   // không chèn cảnh vào 2,5 giây cuối (giữ mặt người nói lúc kết)
@@ -231,7 +252,7 @@ export function lapKeHoach(ds, cd) {
     for (const s of doan) {
       if (!(s.r.coLoi && !s.r.laAm) || s.chen || s.dai < 3.5) { moi.push(s); continue; }
       const nCat = s.dai >= 7 ? 2 : 1, moc = [];
-      for (let q = 1; q <= nCat; q++) moc.push(s.t0 < 0.5 && q === 1 ? 2.0 : s.dai * q / (nCat + 1));
+      for (let q = 1; q <= nCat; q++) moc.push(s.t0 < 0.5 && q === 1 ? doiMo : s.dai * q / (nCat + 1));
       let cur = s;
       for (const m of moc) {
         const muon = s.t0 + m, lo = cur.t0 + 1.2, hi = cur.t0 + cur.dai - 1.2;
@@ -247,7 +268,8 @@ export function lapKeHoach(ds, cd) {
   let tong = t + 0.05;
   // góp ý: sửa chữ, bỏ đoạn, chữ chèn, hook
   for (const [a, b] of g.sua || []) for (const w of chu) if (w.chu.toLowerCase().replace(/[,.?!]/g, '') === a.toLowerCase()) w.chu = w.chu.replace(new RegExp(a, 'i'), b);
-  const kh = { doan, am, chu: cheSoDienThoai(chu.sort((a, b) => a.us - b.us)), cum: [], tong, kenh: g.kenh || '', phuDeCanh: !!g.phuDeCanh, may: g.may || null, bien: g.bien || 0, cuaHang: g.cuaHang || '', chen: g.chen || [], hook: g.hook || null, coChu: g.coChu ?? 1, nhac: g.nhac ?? 1, che: g.che || [], zoomVao: g.zoomVao || [] };
+  chu.sort((a, b) => a.us - b.us); apSuaDong(chu, g.suaDong);   // dòng phụ đề PG đã sửa tay ("Sửa chữ")
+  const kh = { doan, am, chu: cheSoDienThoai(chu), cum: [], tong, kenh: g.kenh || '', phuDeCanh: g.phuDeCanh !== false, chuDe: g.chuDe || kd.chuDe, may: g.may || null, bien: g.bien || 0, cuaHang: g.cuaHang || '', chen: g.chen || [], hook: g.hook ? { ...g.hook, kieu: g.hook.kieu || kieuHook } : null, coChu: g.coChu ?? 1, nhac: g.nhac ?? 1, che: g.che || [], zoomVao: g.zoomVao || [] };
   // bỏ đoạn (theo giờ video): dời mọi thứ phía sau lên
   for (const [a, b] of (g.bo || []).slice().sort((x, y) => y[0] - x[0])) boDoan(kh, a, b);
   // BỘ ĐẠO DIỄN: đọc lời nói → tự đặt hook, nhãn máy, chia đôi, bước, số, giá, follow (góp ý có thể bỏ/thêm)
@@ -255,7 +277,7 @@ export function lapKeHoach(ds, cd) {
   hieu = hieu.filter(h => !(g.boHieu || []).includes(h.loai));
   for (const n of g.boLuc || []) hieu = hieu.filter(h => h.loai === 'hook' || !(n >= h.t - 0.3 && n < h.t + h.dai + 0.3));
   hieu.push(...(g.themHieu || []));
-  const hk = hieu.find(h => h.loai === 'hook'); if (!('hook' in g) && hk) { const s0 = kh.doan[0], coMat = s0 && laNoi(s0) && s0.r.mat?.some(m => m.b); kh.hook = { nho: hk.nho, lon: hk.lon, dai: hk.dai, tuDong: true, kieu: [coMat ? 'sau_nguoi' : 'the', 'xuyen', 'the'][(g.bien || 0) % 3] }; }
+  const hk = hieu.find(h => h.loai === 'hook'); if (!('hook' in g) && hk) { const s0 = kh.doan[0], coMat = s0 && laNoi(s0) && s0.r.mat?.some(m => m.b); kh.hook = { nho: hk.nho, lon: hk.lon, dai: hk.dai, tuDong: true, kieu: kieuHook === 'sau_nguoi' && !coMat ? 'the' : kieuHook }; }
   kh.zoomVao = [...kh.zoomVao, ...hieu.filter(h => h.loai === 'zoom').map(h => ({ t: h.t, ...(h.k ? { k: h.k, dai: h.dai } : {}) }))];
   { const coOng = t => { const s = kh.doan.find(x => t >= x.t0 && t < x.t0 + x.dai); return s && ongLuc(s, t - s.t0); };
     hieu = hieu.filter(h => { if (h.loai !== 'vong') return true; for (let x = h.t; x < h.t + 2.6; x += 0.1) if (coOng(x)) { h.t = x; return true; } return false; }); }   // khoanh đúng lúc ống kính hiện trên hình, không có thì thôi
@@ -344,6 +366,7 @@ let _tc = null, _tc2 = null;
 const tamC = () => (_tc ||= Object.assign(document.createElement('canvas'), { width: W, height: H }));
 const tamC2 = () => (_tc2 ||= Object.assign(document.createElement('canvas'), { width: W, height: H }));
 const lapS = (a, b, k) => a + (b - a) * k;
+const THE = [90, 560, 900, 880];   // khung bo góc của BỐ CỤC THẺ (x, y, rộng, cao) — chừa dải trên cho chữ, dải dưới cho phụ đề
 // trả { the }: đang ở BỐ CỤC THẺ (cảnh máy thu vào khung bo góc nửa dưới, chữ thông số ở dải trên, không bao giờ đè máy)
 function veNen(ctx, src, s, u, kh) {
   if (!src) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return { the: false }; }
@@ -359,8 +382,8 @@ function veNen(ctx, src, s, u, kh) {
   if (k > 0) {   // nền: chính hình đó làm mờ, tối bớt
     ctx.save(); ctx.filter = `${loc} blur(26px) brightness(0.55)`; ctx.drawImage(src, -60, -60, W + 120, H + 120); ctx.restore();
     const fx = ong ? ong.reduce((p, o) => p + o[0], 0) / ong.length : W / 2, fy = ong ? ong.reduce((p, o) => p + o[1], 0) / ong.length : H * 0.45;
-    a = 1; e = k * Math.min(90, Math.max(990 - W * z, 540 - fx)); f = k * Math.min(580, Math.max(1580 - H * z, 1080 - fy));   // khung luôn kín hình, không lộ nền đen
-    const rx = lapS(0, 90, k), ry = lapS(0, 580, k), rw = lapS(W, 900, k), rh = lapS(H, 1000, k);
+    a = 1; e = k * Math.min(90, Math.max(990 - W * z, 540 - fx)); f = k * Math.min(THE[1], Math.max(THE[1] + THE[3] - H * z, THE[1] + THE[3] / 2 - fy));   // khung luôn kín hình, không lộ nền đen
+    const rx = lapS(0, THE[0], k), ry = lapS(0, THE[1], k), rw = lapS(W, THE[2], k), rh = lapS(H, THE[3], k);
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 40 * k; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 36 * k); ctx.fill(); ctx.restore();
     ctx.save(); ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 36 * k); ctx.clip();
   } else ctx.save();
@@ -370,25 +393,47 @@ function veNen(ctx, src, s, u, kh) {
   const vg = ong && (kh.hieu || []).find(h => h.loai === 'vong' && t >= h.t && t < h.t + h.dai);
   if (vg) { ctx.save(); ctx.setTransform(A, 0, 0, A, B, C); vongOng(ctx, ong, t - vg.t); ctx.restore(); }
   ctx.restore();
-  if (k > 0) { ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(90, 580, 900, 1000, 36); ctx.stroke(); ctx.restore(); }
+  if (k > 0) { ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(...THE, 36); ctx.stroke(); ctx.restore(); }
   if (cu) { ctx.save(); const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.72); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore(); }   // tối góc
   return { the: k > 0.5 };
 }
 // CHỮ SAU LƯNG NGƯỜI: nền tối bớt, chữ Anton to nằm giữa nền và người (tách người ngay trên máy) — kiểu mở đầu K18 PRO
-function hookSauNguoi(ctx, hook, t, mr, khongNguoi = false) {
+// bc = boCucSauNguoi(): chữ nằm TRÊN đầu, đầu chỉ che 1/3 dưới của dòng cuối → nhìn rõ chữ sau lưng mà vẫn đọc được (bản 0.10 đầu che mất chữ giữa dòng)
+function hookSauNguoi(ctx, hook, t, mr, khongNguoi = false, bc) {
   const mk = khongNguoi ? null : matNaNguoi(ctx.canvas); if (!mk && !khongNguoi) return false;
   const c = tamC(), cc = c.getContext('2d'); cc.globalCompositeOperation = 'copy'; cc.drawImage(ctx.canvas, 0, 0); cc.globalCompositeOperation = 'source-over';
-  const vao = E.nay(t / 0.35), ra = Math.min(1, ((hook.dai || 3) - t) / 0.3);
+  const vao = 0.6 + 0.4 * E.nay(t / 0.35), ra = Math.min(1, ((hook.dai || 3) - t) / 0.3);   // giây 0 đã thấy chữ (chặn lướt), rồi nảy tới cỡ thật
   ctx.save(); ctx.fillStyle = `rgba(0,0,0,${0.42 * ra})`; ctx.fillRect(0, 0, W, H); ctx.restore();
-  const dong = tachDong(hook.lon, 11), px = Math.min(240, ...dong.map(d => E.vuaChu(ctx, d, 'Anton', 240, 880))), lh = px * 1.16, cao = dong.length * lh;   // giãn dòng: dấu tiếng Việt chữ hoa không chồng dòng trên
-  const yc = mr ? Math.min(900, Math.max(400, mr[1] + 0.3 * mr[3] - cao / 2 + px * 0.5)) : 600;   // đầu người che phần dưới chữ → thấy rõ chữ nằm sau lưng
-  ctx.save(); ctx.globalAlpha = ra; dong.forEach((d, i) => E.chuGradient(ctx, d, 'Anton', px, W / 2, yc + (i - (dong.length - 1) / 2) * lh, vao, CHUAN.mau.trang, CHUAN.mau.vang, [255, 170, 60])); ctx.restore();
+  const { px, dong, lh, yCuoi } = bc, y0 = yCuoi - (dong.length - 1) * lh;
+  ctx.save(); ctx.globalAlpha = ra; dong.forEach((d, i) => E.chuGradient(ctx, d, 'Anton', px, W / 2, y0 + i * lh, vao, CHUAN.mau.trang, E.MAU.nhan, E.MAU.sang)); ctx.restore();
   if (mk) { const p = tamC2(), pc = p.getContext('2d'); pc.globalCompositeOperation = 'copy'; pc.drawImage(c, 0, 0); pc.globalCompositeOperation = 'destination-in'; pc.filter = 'blur(2px)'; pc.drawImage(mk, 0, 0, W, H); pc.filter = 'none'; pc.globalCompositeOperation = 'source-over';
-    const sang = Math.max(0, 1 - t / 1.6); ctx.save(); if (sang > 0) { ctx.shadowColor = `rgba(255,200,61,${0.9 * sang})`; ctx.shadowBlur = 34; } ctx.drawImage(p, 0, 0); ctx.restore(); }   // viền phát sáng quanh người lúc mở (#23)
-  if (hook.nho) { ctx.save(); ctx.globalAlpha = ra; E.chip(ctx, hook.nho, Math.max(200, yc - (dong.length - 1) / 2 * lh - px * 0.85 - 52), CHUAN.mau.vang, 44, W / 2, E.nay((t - 0.2) / 0.3)); ctx.restore(); }   // nhãn nhỏ nằm trên dấu của dòng đầu
+    const sang = Math.max(0, 1 - t / 1.6); ctx.save(); if (sang > 0) { ctx.shadowColor = E.rgb(E.MAU.nhan, 0.9 * sang); ctx.shadowBlur = 34; } ctx.drawImage(p, 0, 0); ctx.restore(); }   // viền phát sáng quanh người lúc mở (#23)
+  if (hook.nho) { ctx.save(); ctx.globalAlpha = ra; E.chip(ctx, hook.nho, Math.max(240, y0 - 0.65 * px - 50), E.MAU.nhan, E.vuaChu(ctx, hook.nho, 'BVX', 44, 860), W / 2, E.nay((t - 0.2) / 0.3)); ctx.restore(); }   // nhãn nhỏ nằm trên dấu của dòng đầu
   return true;
 }
-const tachDong = (s, max) => { const ws = s.split(/\s+/), out = []; let cur = ''; for (const w of ws) { if (cur && (cur + ' ' + w).length > max) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; } if (cur) out.push(cur); return out.slice(0, 3); };
+// chia chữ thành n dòng cân nhau (theo số ký tự)
+function chiaDong(ws, n) {
+  if (n <= 1 || ws.length < 2) return [ws.join(' ')];
+  let tot = null; const thu = cat => { const d = []; let a = 0; for (const c of [...cat, ws.length]) { d.push(ws.slice(a, c).join(' ')); a = c; } const m = Math.max(...d.map(x => x.length)); if (!tot || m < tot.m) tot = { m, d }; };
+  if (n === 2) for (let i = 1; i < ws.length; i++) thu([i]);
+  else for (let i = 1; i < ws.length - 1; i++) for (let j = i + 1; j < ws.length; j++) thu([i, j]);
+  return tot.d;
+}
+// chọn số dòng + cỡ chữ to nhất mà khối chữ nằm gọn giữa dải trên (y ≥ 250, chừa chỗ nhãn nhỏ) và đỉnh tóc; dòng cuối lấn tóc 1/3. Không đủ chỗ (chữ < 128px) → null: dùng thẻ kính
+function boCucSauNguoi(ctx, hook, m) {
+  const toc = m[1] - 0.5 * m[3], tren = 250 + (hook.nho ? 84 : 0), ws = hook.lon.split(/\s+/).filter(Boolean); let tot = null;
+  for (let n = 1; n <= Math.min(3, ws.length); n++) {
+    const dong = chiaDong(ws, n), px = Math.min(300, ...dong.map(d => E.vuaChu(ctx, d, 'Anton', 300, 960)), (toc - tren) / (0.77 + 1.16 * (n - 1)));
+    if (!tot || px > tot.px + 4) tot = { px, dong };
+  }
+  if (!tot || tot.px < 128) return null;
+  return { ...tot, lh: tot.px * 1.16, yCuoi: toc - 0.12 * tot.px };
+}
+// THẺ MỞ ĐẦU KÍNH: bố cục tính 1 lần theo mặt ở cảnh đầu (không nhảy theo từng khung), đặt ở dải trên dưới thanh TikTok
+function veHookThe(ctx, hk, t) {
+  const s = t < 0.3 ? 0.88 + 0.12 * E.ease(t / 0.3) : 1 + 0.04 * Math.sin(Math.min(t, 1.2) * 9) * Math.max(0, 1 - t / 1.2), ra = Math.min(1, ((hk.dai || 3) - t) / 0.25);
+  E.theMoDau(ctx, hk.nho || '', hk._bc, 250, s, ra);
+}
 // ZOOM XUYÊN CHỮ: màn đen, hình hiện qua lòng chữ tên máy, chữ phóng to dần tới khi lộ hết cảnh (kiểu dựng khác)
 function zoomXuyenChu(ctx, hook, t) {
   const c = tamC(), cc = c.getContext('2d'); cc.globalCompositeOperation = 'copy'; cc.drawImage(ctx.canvas, 0, 0);
@@ -419,21 +464,29 @@ function tachMau(ctx, d) {
 }
 function cumLuc(cum, t) { for (let i = 0; i < cum.length; i++) { const dau = cum[i][0].us - 0.08, cuoi = i + 1 < cum.length ? Math.min(cum[i + 1][0].us - 0.08, cum[i].at(-1).ue + 0.6) : cum[i].at(-1).ue + 0.5; if (t >= dau && t < cuoi) return cum[i]; } return null; }
 export function veKhung(ctx, kh, s, u, src, truocAnh, anhChia) {
+  E.datChuDe(kh.chuDe);   // mọi chữ của video cùng 1 bộ màu (xanh kiểu bản code X10 / vàng kiểu K18)
   const t = s.t0 + u, nen = veNen(ctx, src, s, u, kh), f = Math.round(t * FPS);
   for (const r of kh.che) { if (t < r.t0 || t > r.t1) continue; ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 18); ctx.clip(); ctx.filter = 'blur(24px)'; ctx.drawImage(ctx.canvas, r.x - 40, r.y - 40, r.w + 80, r.h + 80, r.x - 40, r.y - 40, r.w + 80, r.h + 80); ctx.restore(); }
   const mr = matRa(kh, s, u);   // mặt trong khung → mọi chữ né mặt
   veHieu(ctx, kh, t, anhChia, nen.the ? null : mr, nen.the, f);
   if (kh.hook && t < (kh.hook.dai || 3)) {
-    const kieu = kh.hook.kieu || 'the';
-    if (kieu === 'sau_nguoi' && tachNguoiSan() && hookSauNguoi(ctx, kh.hook, t, laNoi(s) ? mr : null, !laNoi(s))) { }
-    else if (kieu === 'xuyen' && t < 0.95 && src) zoomXuyenChu(ctx, kh.hook, t);
-    else { const p = datY(234, 276, mr, { min: 96 }); E.theHook(ctx, kh.hook.nho || '', kh.hook.lon, 1 + 0.04 * Math.sin(Math.min(t, 1.2) * 9) * Math.max(0, 1 - t / 1.2), [150, p.y - 138 * p.s, 930, p.y + 138 * p.s]); }
+    const hk = kh.hook, kieu = hk.kieu || 'the', khoa = (hk.nho || '') + '|' + hk.lon;
+    if (hk._khoa !== khoa) {   // bố cục chữ mở đầu tính 1 lần theo mặt ở cảnh đầu → chữ không nhảy theo từng khung
+      const s0 = kh.doan[0], m0 = s0 && laNoi(s0) ? matRa(kh, s0, Math.min(0.4, s0.dai / 2)) : null;
+      hk._sn = kieu === 'sau_nguoi' && m0 ? boCucSauNguoi(ctx, hk, m0) : null;
+      hk._bc = E.boCucHook(ctx, hk.nho || '', hk.lon, 780, Math.max(230, daiChu(m0)[1] - 250)); hk._khoa = khoa;
+    }
+    if (kieu === 'sau_nguoi' && hk._sn && tachNguoiSan() && hookSauNguoi(ctx, hk, t, laNoi(s) ? mr : null, !laNoi(s), hk._sn)) { }
+    else if (kieu === 'xuyen' && t < 0.95 && src) zoomXuyenChu(ctx, hk, t);
+    else veHookThe(ctx, hk, t);   // thẻ kính (cũng là chỗ dự phòng khi trên đầu không đủ chỗ cho chữ sau lưng)
   }
   for (const c of kh.chen) if (t >= c.t && t < c.t + (c.dai || 2.5)) {
     const k = E.nay((t - c.t) / 0.3), px1 = E.vuaChu(ctx, c.chu, 'Anton', 120 * kh.coChu, 960), [b0, b1] = daiChu(mr), h0 = px1 * 1.4 + 40, sc = Math.min(1, (b1 - b0) / h0), px = px1 * sc, y = b0 + (h0 * sc) / 2 + 10;   // chữ chèn ở dải trống trên (bố cục một vùng)
-    E.theKinh(ctx, [90, y - px * 0.7, 990, y + px * 0.7], 36, 0.3); E.chuGradient(ctx, c.chu, 'Anton', px, W / 2, y, k, CHUAN.mau.trang, c.mau || CHUAN.mau.vang, c.mau || [255, 170, 60]);
+    E.theKinh(ctx, [90, y - px * 0.7, 990, y + px * 0.7], 36, 0.3); E.chuGradient(ctx, c.chu, 'Anton', px, W / 2, y, k, CHUAN.mau.trang, c.mau || E.MAU.nhan, c.mau || E.MAU.sang);
   }
-  if (laNoi(s) || kh.phuDeCanh || !kh.doan.some(laNoi)) ctxPhuDe(ctx, cumLuc(kh.cum, t), t, kh.coChu, mr);   // chuẩn K18: cảnh máy không chạy phụ đề (video không có cảnh nói thì vẫn chạy)
+  // PHỤ ĐỀ SUỐT VIDEO hễ có tiếng nói (như bản code X10 — đoạn giọng đọc trên cảnh máy cũng có chữ, người xem tắt tiếng vẫn hiểu).
+  // Cảnh máy dùng kiểu cả dòng (chuẩn K18: không chạy chữ nảy trên cảnh máy); bố cục thẻ → phụ đề xuống dưới khung. Góp ý "bỏ phụ đề cảnh máy" để tắt.
+  const tl = laNoi(s); if (tl || kh.phuDeCanh !== false || !kh.doan.some(laNoi)) ctxPhuDe(ctx, cumLuc(kh.cum, t), t, kh.coChu, nen.the ? null : mr, tl ? undefined : 'dong', nen.the ? THE[1] + THE[3] + 68 : undefined);
   const tc = (kh.hieu || []).find(h => h.loai === 'toc_do' && t >= h.t && t < h.t + 0.28); if (tc) tachMau(ctx, 16 * (1 - (t - tc.t) / 0.28));
   if (s.chuyen === 'quet_sang') E.quetSang(ctx, u);
   else if (s.chuyen === 'chop_mat' && u < 0.25) E.chopMat(ctx, 1 - u / 0.25);
@@ -454,9 +507,9 @@ export function veKhung(ctx, kh, s, u, src, truocAnh, anhChia) {
   }
   else if (s.chuyen === 'zoom' && u < 0.3) { const z = 1 + 0.1 * (1 - u / 0.3) ** 2; ctx.save(); ctx.globalAlpha = 0.4 * (1 - u / 0.3); ctx.setTransform(z, 0, 0, z, W / 2 * (1 - z), H / 2 * (1 - z)); ctx.drawImage(ctx.canvas, 0, 0); ctx.restore(); }
 }
-function ctxPhuDe(ctx, cum, t, co, mr) {
-  if (!cum) return; const y = datY(CHUAN.an_toan.y_phu_de, 110 * co, mr, { min: 230, max: 1575 }).y;   // cằm quá thấp → phụ đề dời đi
-  ctx.save(); if (co !== 1) { ctx.translate(W / 2, y); ctx.scale(co, co); ctx.translate(-W / 2, -y); } E.phuDe(ctx, cum, t, y); ctx.restore();
+function ctxPhuDe(ctx, cum, t, co, mr, kieu, yCo) {
+  if (!cum) return; const y = yCo ?? datY(CHUAN.an_toan.y_phu_de, 110 * co, mr, { min: 230, max: 1575 }).y;   // cằm quá thấp → phụ đề dời đi
+  ctx.save(); if (co !== 1) { ctx.translate(W / 2, y); ctx.scale(co, co); ctx.translate(-W / 2, -y); } E.phuDe(ctx, cum, t, y, kieu); ctx.restore();
 }
 
 // xem nhanh 1 khung ở giây t của video

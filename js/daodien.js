@@ -68,7 +68,8 @@ export function cacHook(cau0, may) {
   if (/(có gì mới|tính năng (gì )?mới|có gì hay|điểm gì mới)/i.test(c) && may.length) them(may.length >= 2 ? { nho: `${may[0]} × ${may[1]}`, lon: 'CÓ GÌ MỚI?' } : { nho: '', lon: `${may[0]} CÓ GÌ MỚI?` }, 5.5);
   const hoi = c.match(/([^,.!?]*)\?/); if (hoi) { const ws = sach(hoi[1]).trim().replace(/^(và |thế |vậy )?((các )?bạn (có )?(biết|nghĩ|thấy)( là)?|có (ai|bao giờ)( bạn)?( biết)?|bạn đã bao giờ)\s+/i, '').split(/\s+/).filter(w => !(nho && /^(oppo|find|x\d+\w*|reno\d*\w*|pro|ultra|plus)$/i.test(w))); them({ nho, lon: (ws.length <= 6 ? ws : ws.slice(-5)).join(' ').toUpperCase() + '?' }, 5); }   // 1. câu hỏi (bỏ "bạn có biết")   // 1. câu hỏi → đuôi câu hỏi
   { const l = c.match(/(\d+|hai|ba|bốn|năm)\s+(lý do|lí do|điều|điểm|mẹo|cách|tính năng)\s*([^,.!?]{0,40})/i), sau = c.match(/sau\s+(\d+|một|hai|ba)\s+(năm|tháng|tuần|ngày)/i);
-    if (l) { const n = /^\d+$/.test(l[1]) ? l[1] : { hai: 2, ba: 3, bốn: 4, năm: 5 }[l[1].toLowerCase()]; them({ nho: sau ? `SAU ${sau[1].toUpperCase()} ${sau[2].toUpperCase()} DÙNG` : nho, lon: `${n} ${l[2].toUpperCase()}${/thích|mê|ưng|yêu/i.test(l[3]) ? ' MÌNH THÍCH' : ''}${may[0] ? ' ' + may[0] : ''}` }, 5.6); } }   // 0. "3 lý do mình thích…"
+    if (l) { const n = /^\d+$/.test(l[1]) ? l[1] : { hai: 2, ba: 3, bốn: 4, năm: 5 }[l[1].toLowerCase()], ly = /thích|mê|ưng|yêu/i.test(l[3]), st = sau ? `SAU ${sau[1].toUpperCase()} ${sau[2].toUpperCase()}` : '';
+      them(ly ? { nho: [may[0], st].filter(Boolean).join(' · '), lon: `${n} ${l[2].toUpperCase()} MÌNH THÍCH` } : { nho: st || nho, lon: `${n} ${l[2].toUpperCase()}${may[0] ? ' ' + may[0] : ''}` }, 5.6); } }   // 0. "3 lý do mình thích…" — tên máy lên nhãn nhỏ (như bản code: "OPPO FIND X10 · SAU 1 THÁNG" / "3 LÝ DO MÌNH THÍCH"), chữ lớn gọn
   let m = c.match(/sau\s+(\d+|một|hai|ba)\s+(năm|tháng|tuần|ngày)/i); if (m) them({ nho, lon: `SAU ${m[1].toUpperCase()} ${m[2].toUpperCase()}…` }, 4);   // 2. thời gian dùng thật
   m = c.match(/(đừng|sai lầm|cẩn thận|coi chừng)\s+([^,.!?]{0,24})/i); if (m) them({ nho, lon: `${m[1]} ${m[2]}`.trim().toUpperCase() + '!' }, 5);   // 3. cảnh báo
   m = c.match(/(\d+[.,]?\d*)\s*(mah|w|hz|mp|gb|triệu|giờ|%)/i); if (m) them({ nho, lon: `${m[1]}${m[2].toUpperCase()}` }, 4);   // 4. con số gây sốc
@@ -166,6 +167,13 @@ export function daoDien(kh) {
   if (hieu.some(x => x.loai === 'hook')) hieu.push({ loai: 'hat', t: 0.15, dai: 1.3, kieu: 'phao', y: 240, r: 460, n: 26 });
   { const CHU = ['nhan', 'buoc', 'the_so', 'so', 'gia', 'xong', 'cta'], ds = hieu.filter(h => CHU.includes(h.loai)).sort((a, b) => a.t - b.t);
     for (let i = 0; i + 1 < ds.length; i++) if (ds[i + 1].t - ds[i].t < 1.0 && ds[i].loai === 'nhan') hieu.splice(hieu.indexOf(ds[i]), 1); }   // nhãn máy bị thẻ khác thay ngay → bỏ, khỏi chớp
+  // 10) CHỐT LẠI các lý do ("Và đó chính là 3 lý do…") → nhãn "THIẾT KẾ · CAMERA · …" như bản code X10
+  if (lietKe) {
+    const muc = hieu.filter(h => h.loai === 'buoc' && h.nhanSo && h.ten), cuoiM = muc.at(-1);
+    const c = cuoiM && cau.find(c => c.t0 > cuoiM.t + 1 && /(đó (chính )?là|vậy là|tóm lại|đấy là)\s*(\d+|hai|ba|bốn|năm)\s*(lý do|lí do|điều|điểm)/i.test(c.chu));
+    if (muc.length >= 2 && c) { for (let i = hieu.length - 1; i >= 0; i--) if (hieu[i].loai === 'nhan' && Math.abs(hieu[i].t - c.t0) < 1.5) hieu.splice(i, 1);   // nhãn tên máy cùng lúc thì nhường
+      hieu.push({ loai: 'nhan', t: c.t0, dai: Math.min(3.5, Math.max(2.5, c.t1 - c.t0 + 0.5)), chu: muc.map(h => h.ten).join(' · ') }); }
+  }
   // 7) câu kêu gọi cuối → nút FOLLOW · BÌNH LUẬN
   const cuoi = cau.findLast(c => /(follow|theo dõi|bình luận|comment|chia sẻ|đăng ký)/i.test(c.chu));
   if (cuoi && cuoi.t0 > 0.6 * (kh.tong || cuoi.t1)) { hieu.push({ loai: 'cta', t: cuoi.t0, dai: Math.min(4, Math.max(2.5, (kh.tong || cuoi.t1) - cuoi.t0)) }); hieu.push({ loai: 'hat', t: cuoi.t0 + 0.3, dai: 1.6, kieu: 'tim', x: 760, y: 560, r: 160, n: 10 }); }

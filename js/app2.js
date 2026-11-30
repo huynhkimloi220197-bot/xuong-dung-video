@@ -9,7 +9,7 @@ import { TEN_LOAI_VIDEO } from './daodien.js';
 import { ganGoiY, tinhDangChon, yTuongNay } from './goiy-ui.js';
 import { TINH, capCau } from './goiy.js';
 import { soiClip, soiVideo, TIEU_CHI_CLIP } from './soi.js';
-const PHIEN_BAN = '0.10.0';
+const PHIEN_BAN = '0.11.0';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -308,7 +308,7 @@ $('#sua').onclick = async () => {
   $('#phanHoi').innerHTML = (r.hieu.length ? `<span class="ok">✓ ${r.hieu.join(' · ')}</span>` : '') + (r.khongHieu.length ? `<br><span class="loi">Chưa hiểu: "${r.khongHieu.join('", "')}" — thử viết giống các câu mẫu, hoặc sửa thẳng trên bảng dựng</span>` : '');
   if (!r.hieu.length) return; $('#gopY').value = '';
   const g = r.gop, moTa = r.hieu.join(' · ');
-  const lapLai = !duAn || ['nhanh', 'kieu', 'phuDe'].some(k => g[k] !== truoc[k]) || (truoc.tatDaoDien && g.tatDaoDien === false);
+  const lapLai = !duAn || ['nhanh', 'kieu', 'phuDe', 'chuDe', 'kieuHook', 'phuDeCanh'].some(k => g[k] !== truoc[k]) || (truoc.tatDaoDien && g.tatDaoDien === false);
   // các ý làm thẳng trên dự án (không phải lập lại kế hoạch)
   const tach = k => { const v = g[k]; delete g[k]; return v; };
   const chen = tach('chen'), them = tach('themHieu'), boH = tach('boHieu'), boL = tach('boLuc'), zv = tach('zoomVao'), che = tach('che'), bo = tach('bo'), coHook = 'hook' in g, hook = tach('hook');
@@ -352,7 +352,7 @@ $('#nutChiaSe').onclick = async () => {
 $('#nutKieuKhac').onclick = async () => {
   if (banDang) return;
   for (const r of kq.values()) if (r.loiNghe && r.am) { try { r.chu = await nghe(r.am, m => tienDo(m)); delete r.loiNghe; } catch (e) { r.loiNghe = e.message; } }   // lần trước mạng yếu → nghe lại
-  gop.kieu = (gop.kieu || 0) + 1; gop.bien = (gop.bien || 0) + 1; delete gop.tay; hoanTac = []; dung('Dựng kiểu khác', true);
+  gop.kieu = (gop.kieu || 0) + 1; gop.bien = (gop.bien || 0) + 1; delete gop.chuDe; delete gop.kieuHook; delete gop.tay; hoanTac = []; dung('Dựng kiểu khác', true);   // kiểu khác = đổi cả bộ màu chữ + kiểu mở đầu
 };
 $('#moBang').onclick = () => { document.body.classList.toggle('mo-bang'); if (document.body.classList.contains('mo-bang') && duAn) bang.ve(duAn); };
 // nói góp ý thay vì gõ (nhận giọng của Chrome — chỉ gửi câu nói, không gửi video)
@@ -365,6 +365,28 @@ else $('#noi').onclick = () => {
   r.onerror = e => { $('#phanHoi').innerHTML = `<span class="loi">Micro chưa nghe được (${e.error}). Cho phép micro hoặc gõ góp ý.</span>`; };
   r.onend = () => { nut.textContent = '🎤 Nói'; nut.disabled = false; if ($('#gopY').value.trim()) $('#sua').click(); };
   try { r.start(); } catch (e) { r.onend(); }
+};
+
+// ---------- SỬA CHỮ (điện thoại): sửa từng dòng phụ đề + chữ mở đầu → dựng lại; bộ đạo diễn đọc chữ đã sửa nên thẻ số, nhãn cũng đúng theo ----------
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function veSuaChu() {
+  if (!duAn) return; const h = duAn.hook;
+  $('#scHook').innerHTML = `<label>Chữ mở đầu · dòng nhỏ<input data-h="nho" value="${esc(h?.nho || '')}" placeholder="vd: FIND X10 · SAU 1 THÁNG"></label><label>Chữ mở đầu · dòng lớn<input data-h="lon" value="${esc(h?.lon || '')}" placeholder="để trống = không có chữ mở đầu"></label>`;
+  $('#scDs').innerHTML = (duAn.cum || []).map((c, i) => `<div class="sc-dong"><button class="sc-gio" data-t="${c[0].us.toFixed(2)}" title="Nghe lại câu này">${mmss(c[0].us)}</button><input data-i="${i}" value="${esc(c.map(w => w.chu).join(' '))}"></div>`).join('') || '<div class="nho">Video này chưa có phụ đề.</div>';
+  $('#scDs').querySelectorAll('.sc-gio').forEach(b => b.onclick = () => { xem.currentTime = +b.dataset.t; xem.play().catch(() => { }); });
+  $('#scBao').textContent = '';
+}
+$('#nutSuaChu').onclick = () => { const el = $('#khuSuaChu'); if (el.classList.toggle('an')) return; veSuaChu(); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('#dongSuaChu').onclick = () => $('#khuSuaChu').classList.add('an');
+$('#scLuu').onclick = () => {
+  if (!duAn || banDang) return; const moi = [];
+  $('#scDs').querySelectorAll('input[data-i]').forEach(inp => { const c = duAn.cum[+inp.dataset.i]; if (!c) return; const cu = c.map(w => w.chu).join(' '), v = inp.value.trim().replace(/\s+/g, ' '); if (v !== cu) moi.push({ cu, moi: v, t: c[0].us }); });
+  const nho = $('#scHook [data-h=nho]').value.trim().toUpperCase(), lon = $('#scHook [data-h=lon]').value.trim().toUpperCase(), h = duAn.hook, doiHook = lon !== (h?.lon || '') || nho !== (h?.nho || '');
+  if (!moi.length && !doiHook) { $('#scBao').textContent = 'Chưa có chữ nào thay đổi.'; return; }
+  if (moi.length) gop.suaDong = [...(gop.suaDong || []), ...moi];
+  if (doiHook) gop.hook = lon ? { lon, nho, dai: h?.dai || 3 } : null;
+  $('#khuSuaChu').classList.add('an'); hoanTac = [];
+  dung(`Sửa chữ: ${moi.length ? moi.length + ' dòng phụ đề' : ''}${moi.length && doiHook ? ' + ' : ''}${doiHook ? 'chữ mở đầu' : ''}`, true);
 };
 
 // ---------- tải về ----------

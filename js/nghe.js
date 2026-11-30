@@ -142,13 +142,39 @@ export async function nghe(x, bao = () => {}, khoa = null) {
   return out.filter(w => w.chu).map(w => ({ chu: w.chu, us: w.us, ue: w.ue, nhan: NHAN.test(w.chu) }));
 }
 
-// gom chữ thành cụm ≤5 chữ hoặc ngắt ở dấu câu
-export function gomCum(ws) {   // ≤ 5 chữ và ≤ 26 ký tự/dòng (tên máy dài như "ColorOS 17" vẫn đọc kịp trên điện thoại)
-  const cum = []; let cur = [], dai = 0;
-  for (const w of ws) {
-    if (cur.length && dai + 1 + w.chu.length > 26) { cum.push(cur); cur = []; dai = 0; }
-    dai += w.chu.length + (cur.length ? 1 : 0); cur.push(w);
-    if (cur.length >= 5 || /[,.?!]$/.test(w.chu)) { cum.push(cur); cur = []; dai = 0; }
+// GOM CHỮ THÀNH DÒNG PHỤ ĐỀ (≤ 6 chữ, ≤ 26 ký tự) như dựng tay: ngắt ở dấu câu / chỗ ngừng nói, KHÔNG ngắt giữa từ ghép
+// ("thiết / kế", "sử / dụng"), không để số rời đơn vị, không kết dòng bằng "chỉ, của, và…"; dòng dài chia cân nhau.
+const GHEP = new Set(('thiết kế|sử dụng|màn hình|thời gian|cảm giác|cầm nắm|điện thoại|tần số|hệ thống|ứng dụng|chuyển động|mượt mà|giật lag|hiệu năng|chơi game|chụp ảnh|' +
+  'hình ảnh|chất lượng|sạc nhanh|dung lượng|bộ nhớ|máy ảnh|ống kính|chi tiết|rõ nét|cửa hàng|khuyến mãi|ưu đãi|trải nghiệm|tính năng|cài đặt|thông báo|bình luận|theo dõi|' +
+  'chia sẻ|đăng ký|siêu mỏng|tốc độ|xử lý|phần mềm|hôm nay|cảm nhận|anh em|các bạn|mọi người|tuyệt vời|đẹp mắt|đã mắt|nhẹ nhàng|thoải mái|dễ dàng|nhanh chóng|rõ ràng|' +
+  'bền bỉ|mạnh mẽ|sang trọng|cao cấp|tầm trung|quay phim|chân dung|góc rộng|đầu tiên|thứ hai|thứ ba|cuối cùng|tiếp theo|sau đó|bên cạnh|ngoài ra|đặc biệt|lý do|lí do|' +
+  'chính hãng|bảo hành|trả góp|giá rẻ|giá tốt|thân máy|viền màn|camera tele|camera chính|pin trâu|sạc đầy|kết nối|âm thanh|loa ngoài|vân tay|khuôn mặt|mở khoá|mở khóa|' +
+  'bảo mật|chống nước|chống bụi|độ bền|độ sáng|tầm xa|ban đêm|buổi tối|chuyên nghiệp|thật sự|thực sự|hoàn toàn|nhiều người|hình nền|thời tiết|giao diện|hệ điều hành|điều hành|' +
+  'chúng ta|chúng tôi|có thể|số quét|qua lại|gần như|như thế|thế nào|để lại|ở dưới|bên dưới|sau khi|trước khi|mỗi ngày|cả ngày|dành cho|so với|' +
+  'hiện tại|phiên bản|hiệu ứng|sản phẩm|cập nhật|tự động|thông minh|nhiệt độ|mặt trời|ban ngày|buổi sáng|buổi chiều|cuộc gọi|tin nhắn|năng lượng|tiết kiệm|đơn giản|' +
+  'đáng tiền|xứng đáng|giá tiền|tầm giá|phân khúc|khách hàng|học sinh|sinh viên|văn phòng|công việc|giải trí|màu sắc|kích thước|trọng lượng|cảm biến|vi xử lý|kết quả|' +
+  'khác biệt|nổi bật|đánh giá|tham khảo|lựa chọn|bất ngờ|ấn tượng|hài lòng|yên tâm|an toàn|hướng dẫn|thủ thuật|thứ nhất|ví dụ|thật ra|tuy nhiên|bởi vì|cho nên|vì vậy|' +
+  'do đó|lập tức|liên tục|thường xuyên|tất cả|toàn bộ|hầu hết|một số|rất nhiều|cực kỳ|vô cùng|siêu nhanh|siêu nét|người dùng|bàn phím|thông số|cấu hình|màn hình|' +
+  'chống rung|trò chơi|chơi game|xem phim|lướt web|mạng xã hội|kết nối|wifi|bluetooth|ánh sáng|thiếu sáng|góc chụp|ống kính|máy chủ|ứng dụng').split('|'));
+const nw = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function phatCat(a, b) {   // điểm phạt khi ngắt dòng giữa a | b (âm = nên ngắt)
+  const x = nw(a.chu), y = nw(b.chu); let p = 0;
+  if (GHEP.has(x + ' ' + y)) p += 80;
+  if (/^\d+$/.test(x) || /^(mở|chụp|quay|xem|chơi|lướt|dùng|cầm|sạc|bấm|chọn|vào|bật|tắt|oppo|find|reno|coloros|galaxy|iphone|chỉ|lên|đến|tới|khoảng|của|và|các|những|với|để|cho|thì|mà|như|rất|là|được|có|bị|đã|sẽ|đang|cũng|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|siêu|cực|hơi|khá|nên|trong|ngoài|trên|dưới|về|từ|ở|tại|bằng|qua|theo|gồm|lại|chưa|không|vẫn|đều|cả|mỗi|từng)$/.test(x)) p += 25;
+  if (/^(và|nhưng|nên|thì|mà|để|vì|khi|nếu|hoặc|còn|rồi|giúp|cùng|cộng)$/.test(y)) p -= 12;
+  return p - Math.min(15, Math.max(0, b.us - a.ue) * 40);   // chỗ ngừng nói: ngắt tự nhiên
+}
+function chiaDongPhuDe(ws) {
+  const n = ws.length, best = Array(n + 1).fill(Infinity), tu = Array(n + 1).fill(0); best[0] = 0;
+  for (let j = 1; j <= n; j++) for (let i = j - 1; i >= 0; i--) {
+    const L = ws.slice(i, j).reduce((s, w) => s + w.chu.length, 0) + (j - i - 1); if (j - i > 1 && (j - i > 6 || L > 26)) break;
+    const c = best[i] + 10 + (L < 9 && n > 1 ? 14 : 0) + 0.02 * Math.max(0, 26 - L) ** 2 + (j < n ? phatCat(ws[j - 1], ws[j]) : 0);
+    if (c < best[j]) { best[j] = c; tu[j] = i; }
   }
-  if (cur.length) cum.push(cur); return cum;
+  const out = []; for (let j = n; j > 0; j = tu[j]) out.unshift(ws.slice(tu[j], j)); return out;
+}
+export function gomCum(ws) {
+  const cum = []; let doan = [];
+  ws.forEach((w, i) => { doan.push(w); const sau = ws[i + 1]; if (!sau || /[,.?!]$/.test(w.chu) || sau.us - w.ue > 0.5) { cum.push(...chiaDongPhuDe(doan)); doan = []; } });
+  return cum;
 }
