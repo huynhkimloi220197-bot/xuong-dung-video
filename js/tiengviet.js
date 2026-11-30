@@ -156,6 +156,22 @@ export function hoanThien(tokens, cuoiCau = true) {
   return t;
 }
 
+// PG đã chạm chọn máy → biết video nói về máy nào: "file chính" / "phai chín" / "fine 9" đứng cạnh nhau = đúng tên máy đó
+const SO_DOC = { hai: 2, ba: 3, bốn: 4, năm: 5, sáu: 6, bảy: 7, tám: 8, chín: 9, chính: 9, mười: 10 };
+export function suaTheoMay(ws, may) {
+  const m = /^find x(\d+)/i.exec(may || ''); if (!m || !ws?.length) return ws;
+  const so = +m[1], out = [];
+  for (let i = 0; i < ws.length; i++) {
+    const a = L(ws[i].chu), j = i + 1 + (/^(ích|ít|ếch|x)$/.test(L(ws[i + 1]?.chu)) ? 1 : 0), b = L(ws[j]?.chu);
+    if (FA.has(a) && b && (SO_DOC[b] === so || b === String(so) || b === 'x' + so)) {
+      const duoi = ws[j].chu.match(/[.,!?;:]+$/)?.[0] || '', dau = /^\p{Lu}/u.test(ws[i].chu) && i === 0;
+      out.push({ ...ws[i], chu: (dau ? 'Find' : 'Find') + ' X' + so + duoi, ue: ws[j].ue, nhan: true }); i = j; continue;
+    }
+    out.push(ws[i]);
+  }
+  return out;
+}
+
 // ---- kiểm thử nhanh: node js/tiengviet.js ----
 if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('tiengviet.js')) {
   const THU = [
@@ -192,4 +208,9 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('tiengviet.js'
     console.log(dung ? 'OK ' : 'SAI', ra, dung ? '' : `\n    mong: ${mong}`);
   }
   console.log(`${ok}/${THU.length}`);
+  const tm = (c, may) => suaTheoMay(c.split(' ').map((w, i) => ({ chu: w, us: i, ue: i + 0.9 })), may).map(w => w.chu).join(' ');
+  const T2 = [[tm('ở trên file chính và ColorOS 17', 'Find X9'), 'ở trên Find X9 và ColorOS 17'], [tm('mở file chính của dự án', ''), 'mở file chính của dự án'],
+    [tm('máy phai ích mười rất mượt.', 'Find X10'), 'máy Find X10 rất mượt.'], [tm('file chính của máy', 'Reno16'), 'file chính của máy']];
+  let ok2 = 0; for (const [ra, mong] of T2) { const d = ra === mong; ok2 += d; if (!d) console.log('SAI theo máy:', ra, '| mong:', mong); }
+  console.log(`theo máy ${ok2}/${T2.length}`);
 }

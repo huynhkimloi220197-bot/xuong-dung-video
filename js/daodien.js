@@ -106,7 +106,12 @@ export function daoDien(kh) {
     if (/^(đây là|nhìn nè|nhìn này|thấy không|các bạn thấy)/i.test(lc)) hieu.push({ loai: 'zoom', t: c.t0, dai: 1.4 });
   });
   // máy PG đã chọn mà lời nói chưa nêu (hoặc bộ nghe nghe sai) → nhãn máy ở câu đầu sau hook
-  if (kh.may && !hieu.some(x => x.loai === 'nhan' && x.chu.includes(kh.may.toUpperCase()))) { const c1 = cau[h ? 1 : 0]; if (c1) hieu.push({ loai: 'nhan', t: c1.t0, dai: Math.min(3.5, Math.max(2.5, c1.t1 - c1.t0)), chu: kh.may.toUpperCase() }); }
+  if (kh.may && !hieu.some(x => x.loai === 'nhan' && x.chu.includes(kh.may.toUpperCase()))) {
+    const c1 = cau[h ? 1 : 0], M = kh.may.toUpperCase();
+    const trung = c1 && hieu.find(x => x.loai === 'nhan' && x.t < c1.t1 && x.t + x.dai > c1.t0);   // đã có nhãn cùng lúc → gộp tên máy vào, không đè 2 nhãn
+    if (trung) trung.chu = [M, ...trung.chu.split(' · ').filter(x => x !== M)].slice(0, 2).join(' · ');
+    else if (c1) hieu.push({ loai: 'nhan', t: c1.t0, dai: Math.min(3.5, Math.max(2.5, c1.t1 - c1.t0)), chu: M });
+  }
   // 8) BIỂU TƯỢNG NHẤN theo từ khoá + zoom nhẹ ở từ mạnh (như hiệu ứng nhấn khi dựng tay)
   const BIEU = [[/^(camera|chụp|selfie|ống)/, 'camera'], [/^(pin|sạc|\d+mah|\d+w)$/, 'pin'], [/^(màn|\d+hz)$/, 'man'], [/^(mẹo|thủ|bí)$/, 'den'], [/^(đẹp|xịn|sang|mượt|đỉnh|nét|mới)[,.?!]*$/, 'sao'], [/^(quà|tặng|ưu)$/, 'qua'], [/^(bảo|chống|bền|an)$/, 'khien']];
   let tBieu = -9, tNhan = -9; const hetHook = (hieu.find(h => h.loai === 'hook')?.dai || 0) + 0.2;

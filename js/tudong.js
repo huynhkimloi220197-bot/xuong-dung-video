@@ -5,6 +5,7 @@ import { CHUAN } from './config.js';
 import * as E from './effects.js';
 import { docAm, timGiu, ghep, canGiong, tronAm, sfx, db, SR, dbKhung, xuLyGiong, chuanLufs } from './audio.js';
 import { timMay, cacHook, loaiVideo } from './daodien.js';
+import { suaTheoMay } from './tiengviet.js';
 import { nghe, gomCum } from './nghe.js';
 import { daoDien } from './daodien.js';
 import { veHieu, TIENG, CAO } from './hieuung.js';
@@ -127,6 +128,7 @@ const truVung = (giu, bo) => bo?.length ? giu.flatMap(([a, b]) => { let ds = [[a
 const KIEU = ['quet_sang', 'zoom', 'truot', 'chop_mat', 'loe'];
 export function lapKeHoach(ds, cd) {
   const g = cd.gop || {}, nhanh = g.nhanh ?? 1, langCon = Math.max(0.08, CHUAN.am.nen_lang_con / nhanh), langToiDa = Math.max(0.15, CHUAN.am.nen_lang_toi_da / nhanh);
+  if (g.may) ds = ds.map(r => r.chu?.length ? { ...r, chu: suaTheoMay(r.chu, g.may) } : r);   // PG đã chọn máy: sửa tên máy nghe nhầm ("file chính" → Find X9)
   const doan = [], am = [], chu = []; let t = 0, so = (g.kieu || 0);
   const video = ds.filter(r => !r.laAm), broll = ds.filter(r => !r.laAm && !r.coLoi);
   const daDung = new Set(), lap = g.giuLap ? new Map() : vungLap(ds);   // bỏ câu quay lại (góp ý "giữ câu lặp" thì thôi)
