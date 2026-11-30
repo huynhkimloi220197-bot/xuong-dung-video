@@ -7,7 +7,9 @@ import { docAm, timGiu, ghep, canGiong, tronAm, sfx, db, SR, dbKhung } from './a
 import { timMay, cacHook } from './daodien.js';
 import { nghe, gomCum } from './nghe.js';
 import { daoDien } from './daodien.js';
-import { veHieu, TIENG } from './hieuung.js';
+import { veHieu, TIENG, CAO } from './hieuung.js';
+import { doMat } from './mat.js';
+import { bienHinh, matRa, datY, cheSoDienThoai, soat } from './bocuc.js';
 
 // ---------- mở & phân tích 1 file ----------
 const _cache = new Map();
@@ -35,6 +37,7 @@ export async function phanTich(file, bao = () => {}, { phuDe = true } = {}) {
     let a = 0; while (a < sang.length - 1 && sang[a] < 28) a++; let b = sang.length - 1; while (b > a && sang[b] < 28) b--;
     r.sangTu = a * 0.25; r.sangDen = Math.min(r.dur, (b + 1) * 0.25); r.sang = sang;
     const tb = tong / Math.max(1, n); r.mau = { sang: Math.min(1.25, Math.max(0.9, 118 / Math.max(40, tb))), tuong: 1.06, bao: 1.12 };
+    bao('Dò mặt để chữ không đè mặt…'); r.mat = await doMat(track, r.dur);
   } else r.dur = am ? am.length / SR : 0;
   // có lời nói không? (tỉ lệ khung có tiếng)
   if (am && am.length > SR * 0.5) {
@@ -117,7 +120,7 @@ export function lapKeHoach(ds, cd) {
   let tong = t + 0.05;
   // góp ý: sửa chữ, bỏ đoạn, chữ chèn, hook
   for (const [a, b] of g.sua || []) for (const w of chu) if (w.chu.toLowerCase().replace(/[,.?!]/g, '') === a.toLowerCase()) w.chu = w.chu.replace(new RegExp(a, 'i'), b);
-  const kh = { doan, am, chu, cum: [], tong, may: g.may || null, bien: g.bien || 0, chen: g.chen || [], hook: g.hook || null, coChu: g.coChu ?? 1, nhac: g.nhac ?? 1, che: g.che || [], zoomVao: g.zoomVao || [] };
+  const kh = { doan, am, chu: cheSoDienThoai(chu.sort((a, b) => a.us - b.us)), cum: [], tong, may: g.may || null, bien: g.bien || 0, chen: g.chen || [], hook: g.hook || null, coChu: g.coChu ?? 1, nhac: g.nhac ?? 1, che: g.che || [], zoomVao: g.zoomVao || [] };
   // bỏ đoạn (theo giờ video): dời mọi thứ phía sau lên
   for (const [a, b] of (g.bo || []).slice().sort((x, y) => y[0] - x[0])) boDoan(kh, a, b);
   // BỘ ĐẠO DIỄN: đọc lời nói → tự đặt hook, nhãn máy, chia đôi, bước, số, giá, follow (góp ý có thể bỏ/thêm)
@@ -182,28 +185,32 @@ const { W, H, FPS } = CHUAN;
 function veNen(ctx, src, s, u, kh) {
   if (!src) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
   const m = s.r.mau || { sang: 1, tuong: 1, bao: 1 }, gm = kh.mau || 1;
-  let z = s.zoom || 1; for (const zv of kh.zoomVao) if (s.t0 + u >= zv.t && s.t0 + u < zv.t + 1.5) z *= 1 + 0.18 * E.ease((s.t0 + u - zv.t) / 0.25);
+  const { z, cx, cy } = bienHinh(kh, s, u);   // zoom quanh mặt (bám mặt), không có mặt thì quanh giữa khung
   ctx.save(); ctx.filter = `brightness(${m.sang * gm}) contrast(${m.tuong}) saturate(${m.bao})`;
-  ctx.setTransform(z, 0, 0, z, W / 2 * (1 - z), H * 0.45 * (1 - z)); ctx.drawImage(src, 0, 0, W, H); ctx.restore();
+  ctx.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z)); ctx.drawImage(src, 0, 0, W, H); ctx.restore();
 }
 function cumLuc(cum, t) { for (let i = 0; i < cum.length; i++) { const dau = cum[i][0].us - 0.08, cuoi = i + 1 < cum.length ? Math.min(cum[i + 1][0].us - 0.08, cum[i].at(-1).ue + 0.6) : cum[i].at(-1).ue + 0.5; if (t >= dau && t < cuoi) return cum[i]; } return null; }
 export function veKhung(ctx, kh, s, u, src, truocAnh, anhChia) {
   const t = s.t0 + u; veNen(ctx, src, s, u, kh);
   for (const r of kh.che) { if (t < r.t0 || t > r.t1) continue; ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 18); ctx.clip(); ctx.filter = 'blur(24px)'; ctx.drawImage(ctx.canvas, r.x - 40, r.y - 40, r.w + 80, r.h + 80, r.x - 40, r.y - 40, r.w + 80, r.h + 80); ctx.restore(); }
-  veHieu(ctx, kh, t, anhChia);
-  if (kh.hook && t < (kh.hook.dai || 3)) E.theHook(ctx, kh.hook.nho || '', kh.hook.lon, 1 + 0.04 * Math.sin(Math.min(t, 1.2) * 9) * Math.max(0, 1 - t / 1.2));
+  const mr = matRa(kh, s, u);   // mặt trong khung → mọi chữ né mặt
+  veHieu(ctx, kh, t, anhChia, mr);
+  if (kh.hook && t < (kh.hook.dai || 3)) { const p = datY(234, 276, mr, { min: 96 }); E.theHook(ctx, kh.hook.nho || '', kh.hook.lon, 1 + 0.04 * Math.sin(Math.min(t, 1.2) * 9) * Math.max(0, 1 - t / 1.2), [150, p.y - 138 * p.s, 930, p.y + 138 * p.s]); }
   for (const c of kh.chen) if (t >= c.t && t < c.t + (c.dai || 2.5)) {
-    const k = E.nay((t - c.t) / 0.3), px = E.vuaChu(ctx, c.chu, 'Anton', 120 * kh.coChu, 960);
-    E.theKinh(ctx, [90, 560 - px * 0.7, 990, 560 + px * 0.7], 36, 0.3); E.chuGradient(ctx, c.chu, 'Anton', px, W / 2, 560, k, CHUAN.mau.trang, c.mau || CHUAN.mau.vang, c.mau || [255, 170, 60]);
+    const k = E.nay((t - c.t) / 0.3), px0 = E.vuaChu(ctx, c.chu, 'Anton', 120 * kh.coChu, 960), p = datY(560, px0 * 1.4 + 40, mr), px = px0 * p.s, y = p.y;
+    E.theKinh(ctx, [90, y - px * 0.7, 990, y + px * 0.7], 36, 0.3); E.chuGradient(ctx, c.chu, 'Anton', px, W / 2, y, k, CHUAN.mau.trang, c.mau || CHUAN.mau.vang, c.mau || [255, 170, 60]);
   }
-  ctxPhuDe(ctx, cumLuc(kh.cum, t), t, kh.coChu);
+  ctxPhuDe(ctx, cumLuc(kh.cum, t), t, kh.coChu, mr);
   if (s.chuyen === 'quet_sang') E.quetSang(ctx, u);
   else if (s.chuyen === 'chop_mat' && u < 0.25) E.chopMat(ctx, 1 - u / 0.25);
   else if (s.chuyen === 'loe') E.loe(ctx, u);
   else if (s.chuyen === 'truot' && u < 0.25 && truocAnh) { const k = E.ease(u / 0.25), dy = H * (1 - k); ctx.drawImage(ctx.canvas, 0, 0, W, H, 0, dy, W, H); ctx.drawImage(truocAnh, 0, H - dy, W, dy, 0, 0, W, dy); }
   else if (s.chuyen === 'zoom' && u < 0.3) { const z = 1 + 0.1 * (1 - u / 0.3) ** 2; ctx.save(); ctx.globalAlpha = 0.4 * (1 - u / 0.3); ctx.setTransform(z, 0, 0, z, W / 2 * (1 - z), H / 2 * (1 - z)); ctx.drawImage(ctx.canvas, 0, 0); ctx.restore(); }
 }
-function ctxPhuDe(ctx, cum, t, co) { if (!cum) return; ctx.save(); if (co !== 1) { ctx.translate(W / 2, CHUAN.an_toan.y_phu_de); ctx.scale(co, co); ctx.translate(-W / 2, -CHUAN.an_toan.y_phu_de); } E.phuDe(ctx, cum, t); ctx.restore(); }
+function ctxPhuDe(ctx, cum, t, co, mr) {
+  if (!cum) return; const y = datY(CHUAN.an_toan.y_phu_de, 110 * co, mr, { min: 230, max: 1575 }).y;   // cằm quá thấp → phụ đề dời đi
+  ctx.save(); if (co !== 1) { ctx.translate(W / 2, y); ctx.scale(co, co); ctx.translate(-W / 2, -y); } E.phuDe(ctx, cum, t, y); ctx.restore();
+}
 
 // xem nhanh 1 khung ở giây t của video
 export async function xemKhung(ctx, kh, t, anhChia) {
@@ -271,3 +278,6 @@ export async function anhBia(kh, t = 0.5, chu = null) {
   if (chu?.lon) { E.theHook(ctx, chu.nho || '', chu.lon, 1, [90, 300, 990, 720], chu.lon2 || null); }
   return await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
 }
+
+// TỰ SOÁT bản dựng: chữ đè mặt (giây), số giây đã tự dời chữ né mặt, lộ số điện thoại / lời mời liên hệ ngoài TikTok
+export const tuSoat = kh => soat(kh, CAO);

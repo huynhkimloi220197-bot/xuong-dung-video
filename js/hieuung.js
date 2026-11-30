@@ -2,6 +2,7 @@
 // Hai "khe" để chữ không chồng nhau: khe TRÊN (nhãn máy, bước) ở y=210, khe DƯỚI (số, giá, xong, follow) ở y≈1290 — trên phụ đề (1500).
 import { CHUAN } from './config.js';
 import * as E from './effects.js';
+import { datY } from './bocuc.js';
 const { W, H } = CHUAN, Y_TREN = CHUAN.an_toan.y_nhan, Y_DUOI = 1290;
 const KHE = { nhan: 'tren', buoc: 'tren', so: 'duoi', gia: 'duoi', xong: 'duoi', cta: 'duoi' };
 const XANH_LA = [60, 220, 120];
@@ -37,29 +38,29 @@ export function chiaDoi(ctx, h, u, anhKhac) {
   E.chip(ctx, h.phai, nua + 120, CHUAN.mau.troi, 40, W / 2, a.s);
 }
 
-function nhan(ctx, h, u) { const a = vao(u, h.dai); ctx.save(); ctx.globalAlpha = a.a; E.chip(ctx, h.chu, Y_TREN, CHUAN.mau.troi, 46, W / 2, a.s); ctx.restore(); }
+function nhan(ctx, h, u, Y = Y_TREN) { const a = vao(u, h.dai); ctx.save(); ctx.globalAlpha = a.a; E.chip(ctx, h.chu, Y, CHUAN.mau.troi, 46, W / 2, a.s); ctx.restore(); }
 
-function buoc(ctx, h, u) {
+function buoc(ctx, h, u, Y = Y_TREN) {
   const a = vao(u, h.dai), txt = h.ten ? `BƯỚC ${h.so} · ${h.ten}` : `BƯỚC ${h.so}`;
   ctx.save(); ctx.globalAlpha = a.a;
-  const px = E.vuaChu(ctx, txt, 'BVX', 46, 860); E.chip(ctx, txt, Y_TREN, CHUAN.mau.vang, px, W / 2, a.s);
+  const px = E.vuaChu(ctx, txt, 'BVX', 46, 860); E.chip(ctx, txt, Y, CHUAN.mau.vang, px, W / 2, a.s);
   ctx.restore();
 }
 
 // số phát sáng: chữ to, quầng nhấp nháy, gạch chân chạy
-function so(ctx, h, u) {
+function so(ctx, h, u, Y = Y_DUOI) {
   const a = vao(u, h.dai), px = E.vuaChu(ctx, h.chu, 'Anton', 190, 900), nhip = 1 + 0.03 * Math.sin(u * 12);
   ctx.save(); ctx.globalAlpha = a.a;
-  E.chuGradient(ctx, h.chu, 'Anton', px, W / 2, Y_DUOI, a.s * nhip, CHUAN.mau.trang, CHUAN.mau.vang, [255, 170, 60]);
+  E.chuGradient(ctx, h.chu, 'Anton', px, W / 2, Y, a.s * nhip, CHUAN.mau.trang, CHUAN.mau.vang, [255, 170, 60]);
   ctx.font = E.font('Anton', px); const w = ctx.measureText(h.chu).width * a.s, k = E.ease((u - 0.2) / 0.4);
-  ctx.fillStyle = E.rgb(CHUAN.mau.vang); ctx.fillRect(W / 2 - w / 2, Y_DUOI + px * 0.55, w * k, 10);
+  ctx.fillStyle = E.rgb(CHUAN.mau.vang); ctx.fillRect(W / 2 - w / 2, Y + px * 0.55, w * k, 10);
   ctx.restore();
 }
 
 // thẻ giá: nền vàng, chữ đen, nhãn "GIÁ" nhỏ nghiêng
-function gia(ctx, h, u) {
+function gia(ctx, h, u, Y = Y_DUOI) {
   const a = vao(u, h.dai); if (a.s <= 0.01) return;
-  ctx.save(); ctx.globalAlpha = a.a; ctx.translate(W / 2, Y_DUOI); ctx.rotate(-3 * Math.PI / 180); ctx.scale(a.s, a.s);
+  ctx.save(); ctx.globalAlpha = a.a; ctx.translate(W / 2, Y); ctx.rotate(-3 * Math.PI / 180); ctx.scale(a.s, a.s);
   const px = E.vuaChu(ctx, h.chu, 'Anton', 150, 780); ctx.font = E.font('Anton', px);
   const w = ctx.measureText(h.chu).width + 120, hh = px + 70;
   ctx.shadowColor = 'rgba(255,200,61,0.7)'; ctx.shadowBlur = 40; ctx.fillStyle = E.rgb(CHUAN.mau.vang);
@@ -73,42 +74,48 @@ function gia(ctx, h, u) {
   ctx.restore();
 }
 
-function xong(ctx, h, u) {
+function xong(ctx, h, u, Y = Y_DUOI) {
   const a = vao(u, h.dai); if (a.s <= 0.01) return;
   ctx.save(); ctx.globalAlpha = a.a;
   const r = 70 * a.s, cx = W / 2 - 170, k = E.ease((u - 0.15) / 0.35);
-  ctx.fillStyle = E.rgb(XANH_LA); ctx.beginPath(); ctx.arc(cx, Y_DUOI, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = E.rgb(XANH_LA); ctx.beginPath(); ctx.arc(cx, Y, r, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 14 * a.s; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
-  const p = [[cx - r * 0.45, Y_DUOI], [cx - r * 0.1, Y_DUOI + r * 0.35], [cx + r * 0.5, Y_DUOI - r * 0.35]];
+  const p = [[cx - r * 0.45, Y], [cx - r * 0.1, Y + r * 0.35], [cx + r * 0.5, Y - r * 0.35]];
   ctx.moveTo(...p[0]); if (k < 0.5) ctx.lineTo(p[0][0] + (p[1][0] - p[0][0]) * k * 2, p[0][1] + (p[1][1] - p[0][1]) * k * 2);
   else { ctx.lineTo(...p[1]); ctx.lineTo(p[1][0] + (p[2][0] - p[1][0]) * (k - 0.5) * 2, p[1][1] + (p[2][1] - p[1][1]) * (k - 0.5) * 2); }
   ctx.stroke(); ctx.restore();
-  ctx.save(); ctx.globalAlpha = a.a; E.chu(ctx, 'XONG!', 'Anton', 150, W / 2 + 80, Y_DUOI, CHUAN.mau.trang, 6, a.s); ctx.restore();
+  ctx.save(); ctx.globalAlpha = a.a; E.chu(ctx, 'XONG!', 'Anton', 150, W / 2 + 80, Y, CHUAN.mau.trang, 6, a.s); ctx.restore();
 }
 
 // nút FOLLOW đỏ + BÌNH LUẬN kính, có vòng sóng quanh nút follow
-function cta(ctx, h, u) {
+function cta(ctx, h, u, Y = Y_DUOI) {
   const a = vao(u, h.dai); if (a.s <= 0.01) return;
   const px = 50; ctx.font = E.font('BVX', px);
   const t1 = '+ FOLLOW', t2 = 'BÌNH LUẬN', w1 = ctx.measureText(t1).width + 80, w2 = ctx.measureText(t2).width + 80, hh = 104, gap = 30;
-  const x1 = W / 2 - (w1 + w2 + gap) / 2, x2 = x1 + w1 + gap, y0 = Y_DUOI - hh / 2;
-  ctx.save(); ctx.globalAlpha = a.a; ctx.translate(W / 2, Y_DUOI); ctx.scale(a.s, a.s); ctx.translate(-W / 2, -Y_DUOI);
+  const x1 = W / 2 - (w1 + w2 + gap) / 2, x2 = x1 + w1 + gap, y0 = Y - hh / 2;
+  ctx.save(); ctx.globalAlpha = a.a; ctx.translate(W / 2, Y); ctx.scale(a.s, a.s); ctx.translate(-W / 2, -Y);
   const p = (u * 1.2) % 1; ctx.strokeStyle = E.rgb(CHUAN.mau.hong_follow || [254, 44, 85], 0.8 * (1 - p)); ctx.lineWidth = 6;
   ctx.beginPath(); ctx.roundRect(x1 - 30 * p, y0 - 30 * p, w1 + 60 * p, hh + 60 * p, hh / 2 + 30 * p); ctx.stroke();
   ctx.fillStyle = E.rgb(CHUAN.mau.hong_follow || [254, 44, 85]); ctx.beginPath(); ctx.roundRect(x1, y0, w1, hh, hh / 2); ctx.fill();
-  E.chu(ctx, t1, 'BVX', px, x1 + w1 / 2, Y_DUOI, CHUAN.mau.trang);
+  E.chu(ctx, t1, 'BVX', px, x1 + w1 / 2, Y, CHUAN.mau.trang);
   ctx.restore();
-  ctx.save(); ctx.globalAlpha = a.a; E.theKinh(ctx, [x2, y0, x2 + w2 * a.s, y0 + hh], hh / 2, 0.45); E.chu(ctx, t2, 'BVX', px, x2 + w2 / 2, Y_DUOI, CHUAN.mau.trang, 0, a.s); ctx.restore();
+  ctx.save(); ctx.globalAlpha = a.a; E.theKinh(ctx, [x2, y0, x2 + w2 * a.s, y0 + hh], hh / 2, 0.45); E.chu(ctx, t2, 'BVX', px, x2 + w2 / 2, Y, CHUAN.mau.trang, 0, a.s); ctx.restore();
 }
 
-const VE = { nhan, buoc, so, gia, xong, cta };
-// vẽ mọi hiệu ứng đang chạy ở giây t. anhChia: Map(h → canvas clip kia) cho chia đôi
-export function veHieu(ctx, kh, t, anhChia) {
+// bọc: đặt ở tâm dọc Y, thu nhỏ S quanh tâm đó (bố cục né mặt quyết định Y, S)
+const boc = f => (ctx, h, u, Y, S = 1) => { ctx.save(); ctx.translate(W / 2, Y); ctx.scale(S, S); ctx.translate(-W / 2, -Y); try { f(ctx, h, u, Y); } finally { ctx.restore(); } };
+const VE = { nhan: boc(nhan), buoc: boc(buoc), so: boc(so), gia: boc(gia), xong: boc(xong), cta: boc(cta) };
+// chỗ muốn đặt + chiều cao từng loại (để né mặt và để tự soát)
+export const CAO = { nhan: [Y_TREN, 100], buoc: [Y_TREN, 100], so: [Y_DUOI, 260], gia: [Y_DUOI, 280], xong: [Y_DUOI, 170], cta: [Y_DUOI, 180], chen: 200 };
+function ve1(ctx, h, t, mr) { const [y, c] = CAO[h.loai], p = datY(y, c, mr); VE[h.loai](ctx, h, t - h.t, p.y, p.s); }
+// vẽ mọi hiệu ứng đang chạy ở giây t. anhChia: Map(h → canvas clip kia) cho chia đôi. mr: mặt trong khung (né mặt)
+export function veHieu(ctx, kh, t, anhChia, mr = null) {
   if (!kh.hieu?.length) return;
   const d = dangChay(kh.hieu, t), hookDangHien = kh.hook && t < (kh.hook.dai || 3);
   if (d.chia) chiaDoi(ctx, d.chia, t - d.chia.t, anhChia?.get(d.chia));
-  if (d.tren && !hookDangHien && !(d.chia && anhChia?.get(d.chia))) VE[d.tren.loai](ctx, d.tren, t - d.tren.t);
-  if (d.duoi && !hookDangHien && !(d.chia && d.duoi.loai === 'so')) VE[d.duoi.loai](ctx, d.duoi, t - d.duoi.t);
+  const coChia = d.chia && anhChia?.get(d.chia);
+  if (d.tren && !hookDangHien && !coChia) ve1(ctx, d.tren, t, mr);
+  if (d.duoi && !hookDangHien && !(d.chia && d.duoi.loai === 'so')) ve1(ctx, d.duoi, t, coChia ? null : mr);
 }
 
 // tiếng đi kèm từng hiệu ứng

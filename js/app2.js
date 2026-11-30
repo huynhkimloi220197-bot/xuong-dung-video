@@ -1,11 +1,11 @@
 // Xưởng Dựng Video — thả video thô, máy tự edit; nhìn thấy DỰ ÁN trên bảng dựng; sửa tay ngay (bấm/kéo) hoặc gõ góp ý; lịch sử bản.
-import { phanTich, lapKeHoach, xuat, anhBia, xemKhung, layAnhChia, boDoan, suaCum } from './tudong.js';
+import { phanTich, lapKeHoach, xuat, anhBia, xemKhung, layAnhChia, boDoan, suaCum, tuSoat } from './tudong.js';
 import { hieuGopY, MAU_CAU } from './gopy.js';
 import { docAm, db, timNhip } from './audio.js';
 import { datMoHinh, gomCum } from './nghe.js';
 import { BangDung, TEN_LOAI } from './timeline.js';
 import { MAY } from './may.js';
-const PHIEN_BAN = '0.5.1';
+const PHIEN_BAN = '0.5.2';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -116,7 +116,7 @@ async function dung(ghiChu, lapLai = false) {
     const t0 = performance.now();
     const blob = await xuat(duAn, { nhac: nhacDung(), cao: $('#cdCao').checked, bao: tienDo, huy });
     ban.push({ so: ban.length + 1, ghiChu, gop: structuredClone(gop), kh: saoDu(duAn), blob, url: URL.createObjectURL(blob), luc: new Date() });
-    xemBan(ban.length - 1, false);
+    xemBan(ban.length - 1, false); veSoat(duAn);
     tienDo(`Xong ${duAn.tong.toFixed(1)} giây video · dựng mất ${((performance.now() - t0) / 1000).toFixed(0)} giây`, 1);
     $('#phanHoi').innerHTML = duAn.khongLoi && !duAn.hook ? '<span class="ok">Clip không có lời nói nên máy chưa biết ghi chữ gì — bấm "+ Thẻ mở đầu" hoặc "+ Nhãn" trên thanh công cụ.</span>' : '';
     for (const id of ['#khuGopY', '#khuLichSu', '#taiVe', '#khuBang']) $(id).classList.remove('an');
@@ -130,7 +130,7 @@ $('#nutDungLai').onclick = () => dung(($('#trangThai').textContent.match(/^Đã 
 function nhacDung() { if (!nhac || gop.nhac === 0) return null; const k = db((gop.nhacDb ?? -20) + 20); return k === 1 ? nhac : nhac.map(v => v * k); }
 
 function xemBan(i, napDuAn = true) {
-  dangXem = i; const b = ban[i]; xem.src = b.url; $('#trong').classList.add('an');
+  dangXem = i; const b = ban[i]; xem.src = b.url; $('#trong').classList.add('an'); if (napDuAn) veSoat(b.kh);
   if (napDuAn) { gop = structuredClone(b.gop); duAn = saoDu(b.kh); anhChia = null; hoanTac = []; lamLai = []; bang.chon = null; danhDau(false); bang.ve(duAn); veThuocTinh(null); }
   const ol = $('#lichSu'); ol.innerHTML = '';
   ban.slice().reverse().forEach(x => {
@@ -318,6 +318,17 @@ $('#taiMp4').onclick = () => { tai(ban[dangXem].blob, tenGoc() + '_DUNG.mp4'); i
 $('#taiNhe').onclick = async () => { tienDo('Đang xuất bản nhẹ…'); tai(await xuat(ban[dangXem].kh, { nhe: true, nhac: nhacDung(), bao: tienDo, huy }), tenGoc() + '_DANG.mp4'); };
 $('#taiKhongNhac').onclick = async () => { tienDo('Đang xuất bản không nhạc…'); tai(await xuat(ban[dangXem].kh, { khongNhac: true, bao: tienDo, huy }), tenGoc() + '_KHONG_NHAC.mp4'); };
 $('#taiBia').onclick = async () => { const b = ban[dangXem]; const hk = b.kh.hook; tai(await anhBia(b.kh, b.gop.biaT ?? 0.5, hk ? { nho: hk.nho, lon: hk.lon } : null), tenGoc() + '_ANH_BIA.jpg'); };
+
+// ---------- tự soát (hiện dưới video) ----------
+function veSoat(kh) {
+  const r = tuSoat(kh), dong = [];
+  dong.push(r.deMat > 0.3 ? `<span class="loi">⚠ Có ${r.deMat.toFixed(1)} giây mặt quá to, chữ không còn chỗ né — lần sau đứng xa máy hơn một chút.</span>`
+    : `<span class="ok">✓ Chữ không đè mặt${r.ne > 0.2 ? ` (đã tự dời chữ ${r.ne.toFixed(1)} giây)` : ''}</span>`);
+  if (r.sdt) dong.push('<span class="loi">⚠ Lời nói có số điện thoại — đã che trên phụ đề. TikTok hạn chế video mời liên hệ ngoài nền tảng.</span>');
+  if (r.lienHe.length) dong.push(`<span class="loi">⚠ Có lời mời liên hệ ngoài (${r.lienHe.join(', ')}) — TikTok dễ giảm hiển thị. Nên nói "ghé cửa hàng" thay vì mời nhắn ngoài.</span>`);
+  if (!r.sdt && !r.lienHe.length) dong.push('<span class="ok">✓ Không lộ số điện thoại, không mời liên hệ ngoài TikTok</span>');
+  const el = $('#soat'); el.innerHTML = '<b>Tự soát:</b> ' + dong.join('<br>'); el.classList.remove('an');
+}
 
 // ---------- caption gợi ý ----------
 const TAG = [[/find ?x(\d+)/i, m => '#oppofindx' + m[1]], [/reno ?(\d+)/i, m => '#reno' + m[1]], [/coloros ?(\d+)/i, m => '#coloros' + m[1]], [/a(\d) ?pro/i, m => '#oppoa' + m[1] + 'pro']];

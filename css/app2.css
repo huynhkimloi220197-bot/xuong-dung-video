@@ -128,3 +128,5 @@ button.chinh.xanh { background: #1f7aff; border-color: #1f7aff; }
   body.mo-bang .cot-phai { display: block; }
   #moBang { display: inline-block; }
 }
+
+.soat { margin-top: 8px; font-size: 13px; line-height: 1.6; }
