@@ -230,3 +230,15 @@ header button { white-space: nowrap; }
 .gy-cap { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; padding: 8px 10px; background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.18); border-radius: 10px; font-size: 13px; }
 .gy-cap span { flex: 1; } .gy-cap button { flex: none; padding: 4px 9px; font-size: 12px; }
 .gy-tinh { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .gy-tinh button { border-radius: 99px; padding: 6px 13px; font-size: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--vien); } .gy-tinh button.dang { background: rgba(255,200,61,.18); border-color: var(--vang); color: var(--vang); font-family: 'BVX'; }
+/* soi cảnh & gợi ý */
+#dsFile li { flex-wrap: wrap; }
+.soi-clip { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding-left: 46px; font-size: 12px; }
+.soi-clip span { padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.05); }
+.soi-clip .loi { color: #ff8a8a; } .soi-clip .nhac { color: #ffcf6b; } .soi-clip .ok { color: #5fd38a; }
+.soi-dau { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.soi-diem { font: 13px 'BVX'; padding: 3px 10px; border-radius: 99px; }
+.soi-diem.tot { background: rgba(95,211,138,.18); color: #5fd38a; } .soi-diem.vua { background: rgba(255,200,61,.18); color: var(--vang); } .soi-diem.kem { background: rgba(254,44,85,.18); color: #ff8a8a; }
+.soi-dong { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.04); border-left: 3px solid var(--vang); }
+.soi-dong.loi { border-left-color: var(--hong); } .soi-dong span { display: block; font-family: 'BVX'; font-size: 13px; } .soi-dong small { color: var(--mo); font-size: 12.5px; line-height: 1.5; }
+.soi-nhom { margin: 10px 0 2px; font: 12px 'BVX'; color: var(--mo); text-transform: uppercase; letter-spacing: .5px; }
+.soi-dat { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; } .soi-dat span { font-size: 12px; color: #5fd38a; padding: 3px 9px; border-radius: 99px; background: rgba(95,211,138,.1); }

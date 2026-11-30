@@ -28,10 +28,15 @@ export async function phanTich(file, bao = () => {}, { phuDe = true } = {}) {
     const fd = await layBoDo(), sink = new CanvasSink(track, { width: 270, height: 480, fit: 'cover' }), ts = [];
     for (let t = 0; t < r.dur; t += 0.25) ts.push(t);
     const c36 = document.createElement('canvas'); c36.width = 36; c36.height = 64; const x36 = c36.getContext('2d', { willReadFrequently: true });
+    const c90 = document.createElement('canvas'); c90.width = 90; c90.height = 160; const x90 = c90.getContext('2d', { willReadFrequently: true }); const net = [], chay = [];
     const sang = [], dong = [], mat = []; let tong = 0, n = 0, truoc = null, i = 0; const tAnh = Math.min(1, r.dur * 0.3);
     for await (const w of sink.canvasesAtTimestamps(ts)) {
       const t = ts[i++], laMau = (i - 1) % 2 === 0;                      // dò mặt 2 lần/giây
-      if (!w) { sang.push(0); dong.push(99); if (laMau) mat.push({ t, b: null }); continue; }
+      if (!w) { sang.push(0); dong.push(99); net.push(0); chay.push(0); if (laMau) mat.push({ t, b: null }); continue; }
+      { x90.drawImage(w.canvas, 0, 0, 90, 160); const g = x90.getImageData(0, 0, 90, 160).data, n9 = 90 * 160, xam = new Float32Array(n9); let hot = 0;
+        for (let k = 0; k < n9; k++) { xam[k] = 0.299 * g[k * 4] + 0.587 * g[k * 4 + 1] + 0.114 * g[k * 4 + 2]; if (xam[k] > 245) hot++; }
+        let s1 = 0, s2 = 0, m9 = 0; for (let yy = 1; yy < 159; yy++) for (let xx = 1; xx < 89; xx++) { const k = yy * 90 + xx, l = 4 * xam[k] - xam[k - 1] - xam[k + 1] - xam[k - 90] - xam[k + 90]; s1 += l; s2 += l * l; m9++; }
+        net.push(s2 / m9 - (s1 / m9) ** 2); chay.push(hot / n9); }   // độ nét (Laplace) · tỉ lệ điểm cháy sáng
       x36.drawImage(w.canvas, 0, 0, 36, 64);
       const d = x36.getImageData(0, 0, 36, 64).data, y = new Float32Array(d.length / 4); let s = 0, dd = 0;
       for (let k = 0; k < y.length; k++) { y[k] = 0.299 * d[k * 4] + 0.587 * d[k * 4 + 1] + 0.114 * d[k * 4 + 2]; s += y[k]; if (truoc) dd += Math.abs(y[k] - truoc[k]); }
@@ -43,13 +48,15 @@ export async function phanTich(file, bao = () => {}, { phuDe = true } = {}) {
     let a = 0; while (a < sang.length - 1 && sang[a] < 28) a++; let b = sang.length - 1; while (b > a && sang[b] < 28) b--;
     r.sangTu = a * 0.25; r.sangDen = Math.min(r.dur, (b + 1) * 0.25); r.sang = sang;
     const tb = tong / Math.max(1, n); r.mau = { sang: Math.min(1.25, Math.max(0.9, 118 / Math.max(40, tb))), tuong: 1.06, bao: 1.12 };
-    r.mat = fd ? locLe(mat) : null;
+    r.mat = fd ? locLe(mat) : null; r.net = net; r.chay = chay;
   } else r.dur = am ? am.length / SR : 0;
   // có lời nói không? (tỉ lệ khung có tiếng)
   if (am && am.length > SR * 0.5) {
     const e = dbKhung(am), s = Array.from(e).sort((x, y) => x - y), ng = s[Math.floor(0.1 * (s.length - 1))] + CHUAN.am.lang_db;
     const ti = e.filter(v => v > ng).length / e.length, max = s.at(-1);
     r.coLoi = (laAm || ti > 0.25) && max > -45; r.am = am;
+    let vo = 0; for (let k = 0; k < am.length; k += 4) if (Math.abs(am[k]) > 0.985) vo++;
+    r.amThanh = { nen: s[Math.floor(0.1 * (s.length - 1))], giong: s[Math.floor(0.9 * (s.length - 1))], vo: vo / (am.length / 4) };   // dB khung 20ms
   } else r.coLoi = false;
   if (r.coLoi && phuDe) { try { r.chu = await nghe(am, bao, k); } catch (e) { console.warn('nghe lỗi', e); r.chu = []; r.loiNghe = e.message; } }
   _cache.set(k, r); return r;
@@ -76,7 +83,8 @@ function doanDep(r, d) {
   let tot = r.sangTu, min = Infinity;
   for (let a = r.sangTu; a + d <= r.sangDen + 1e-6; a += 0.25) {
     const i0 = Math.round(a / 0.25), i1 = Math.max(i0 + 1, Math.round((a + d) / 0.25)); let c = 0;
-    for (let i = i0 + 1; i < i1 && i < dg.length; i++) c += dg[i] + (sg[i] < 40 ? 20 : 0);
+    const nn = r.net || [], nMax = nn.length ? Math.max(...nn) || 1 : 1;
+    for (let i = i0 + 1; i < i1 && i < dg.length; i++) c += dg[i] + (sg[i] < 40 ? 20 : 0) + (nn.length ? 12 * (1 - Math.min(1, nn[i] / (0.6 * nMax))) : 0) + ((r.chay?.[i] || 0) > 0.25 ? 10 : 0);   // rung · tối · mờ · cháy sáng
     c = c / (i1 - i0) + 0.02 * a;                      // hơi ưu tiên phần đầu khi ngang nhau
     if (c < min) { min = c; tot = a; }
   }

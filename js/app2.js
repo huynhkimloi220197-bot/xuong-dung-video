@@ -8,7 +8,8 @@ import { MAY } from './may.js';
 import { TEN_LOAI_VIDEO } from './daodien.js';
 import { ganGoiY, tinhDangChon, yTuongNay } from './goiy-ui.js';
 import { TINH, capCau } from './goiy.js';
-const PHIEN_BAN = '0.6.4';
+import { soiClip, soiVideo, TIEU_CHI_CLIP } from './soi.js';
+const PHIEN_BAN = '0.7.0';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -74,6 +75,8 @@ function veDs() {
     const vai = !r ? ['đang đọc…', ''] : r.laAm ? (r.coLoi ? ['giọng thu riêng', 'giong'] : ['âm thanh', '']) : r.coLoi ? ['có lời nói', 'loi'] : ['không lời', ''];
     const anh = r?.anh ? `<img class="anh-nho" src="${r.anh}" alt="">` : `<span class="anh-nho bieu">${/^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac)$/i.test(f.name) ? '🎙' : '🎞'}</span>`;
     li.innerHTML = `${anh}<span class="ten">${i + 1}. ${f.name}${r?.dur ? ` · ${r.dur.toFixed(1)}s` : ''}</span><span class="vai ${vai[1]}">${vai[0]}</span>`;
+    const lc = r ? soiClip(r) : [];
+    if (r) { const d = document.createElement('div'); d.className = 'soi-clip'; d.innerHTML = lc.length ? lc.map(x => `<span class="${x.muc}" title="${esc(x.goiY)}">${x.muc === 'loi' ? '✗' : '⚠'} ${esc(x.chu)}</span>`).join('') : '<span class="ok">✓ Hình, tiếng ổn</span>'; setTimeout(() => li.append(d)); }
     for (const [nhan, fn] of [['↑', () => { if (i) { [files[i - 1], files[i]] = [files[i], files[i - 1]]; veDs(); } }], ['↓', () => { if (i < files.length - 1) { [files[i + 1], files[i]] = [files[i], files[i + 1]]; veDs(); } }], ['✕', () => { files.splice(i, 1); veDs(); }]]) {
       const b = document.createElement('button'); b.textContent = nhan; b.onclick = fn; li.append(b);
     }
@@ -340,18 +343,29 @@ $('#taiBia').onclick = async () => { const b = ban[dangXem]; const hk = b.kh.hoo
 
 // ---------- tự soát (hiện dưới video) ----------
 function veSoat(kh) {
-  const r = tuSoat(kh), dong = [];
-  dong.push(r.deMat > 0.3 ? `<span class="loi">⚠ Có ${r.deMat.toFixed(1)} giây mặt quá to, chữ không còn chỗ né — lần sau đứng xa máy hơn một chút.</span>`
-    : `<span class="ok">✓ Chữ không đè mặt${r.ne > 0.2 ? ` (đã tự dời chữ ${r.ne.toFixed(1)} giây)` : ''}</span>`);
-  if (r.sdt) dong.push('<span class="loi">⚠ Lời nói có số điện thoại — đã che trên phụ đề. TikTok hạn chế video mời liên hệ ngoài nền tảng.</span>');
-  if (r.lienHe.length) dong.push(`<span class="loi">⚠ Có lời mời liên hệ ngoài (${r.lienHe.join(', ')}) — TikTok dễ giảm hiển thị. Nên nói "ghé cửa hàng" thay vì mời nhắn ngoài.</span>`);
-  if (!r.sdt && !r.lienHe.length) dong.push('<span class="ok">✓ Không lộ số điện thoại, không mời liên hệ ngoài TikTok</span>');
+  const r = tuSoat(kh), ds = files.map(f => kq.get(f)).filter(Boolean), sv = soiVideo(kh, ds, { coYTuong: !!gop.yTuong });
+  const dat = [...sv.dat], loi = [...sv.loi];
+  if (r.deMat > 0.3) loi.push({ muc: 'loi', chu: `Có ${g1(r.deMat)} giây chữ phải đè mặt`, goiY: 'Mặt quá to so với khung — lần sau đứng xa máy hơn một chút.' });
+  else dat.push(`Chữ không đè mặt${r.ne > 0.2 ? ` (đã tự dời ${g1(r.ne)} giây)` : ''}`);
+  if (r.sdt) loi.push({ muc: 'loi', chu: 'Lời nói có số điện thoại', goiY: 'Đã che trên phụ đề và caption. TikTok hạn chế video mời liên hệ ngoài nền tảng.' });
+  if (r.lienHe.length) loi.push({ muc: 'loi', chu: `Có lời mời liên hệ ngoài (${r.lienHe.join(', ')})`, goiY: 'Nên nói "ghé cửa hàng" thay vì mời nhắn ngoài TikTok.' });
+  if (!r.sdt && !r.lienHe.length) dat.push('Không lộ số điện thoại, không mời liên hệ ngoài');
+  const clip = ds.map((x, k) => ({ x, k, l: soiClip(x) })).filter(c => c.l.length);
+  const nhomLoi = new Set(clip.flatMap(c => c.l.map(z => z.nhom)));
+  for (const [n, tot, xau] of TIEU_CHI_CLIP) nhomLoi.has(n) ? loi.unshift({ muc: 'nhac', chu: xau, goiY: 'Xem chi tiết ở phần Từng clip bên dưới.' }) : dat.push(tot);
+  const tong = dat.length + loi.length, diem = Math.round(10 * dat.length / Math.max(1, tong));
   const nhac = ['Trước khi bấm Đăng trên TikTok: có mục "Kiểm tra nội dung" thì bật lên.'];
   if (kh.loai === 'khuyenmai') nhac.push('Video khuyến mãi: bật "Tiết lộ nội dung thương mại" → "Thương hiệu của bạn" để không bị giảm hiển thị hay gỡ.' + (kh.cuaHang ? '' : ' Đặt tên cửa hàng trong ⚙ Cài đặt để cuối video hiện "GHÉ …".'));
-  dong.push(`<span class="nho">${nhac.join('<br>')}</span>`);
-  if ([...kq.values()].some(x => x.loiNghe)) dong.push('<span class="loi">⚠ Chưa tải được bộ nghe lời nói (mạng yếu?) nên video chưa có phụ đề — có wifi thì bấm "Dựng kiểu khác" để thử lại.</span>');
-  const el = $('#soat'); el.innerHTML = `Loại video: <b>${TEN_LOAI_VIDEO[kh.loai] || 'Giới thiệu máy'}</b><br><b>Tự soát:</b> ` + dong.join('<br>'); el.classList.remove('an');
+  const el = $('#soat');
+  el.innerHTML = `<div class="soi-dau"><b>🔍 Soi cảnh & gợi ý</b><span class="soi-diem ${diem >= 8 ? 'tot' : diem >= 5 ? 'vua' : 'kem'}">${dat.length}/${tong} tiêu chí đạt</span></div>
+    <div class="nho">Loại video: <b>${TEN_LOAI_VIDEO[kh.loai] || 'Giới thiệu máy'}</b></div>
+    ${loi.map(x => `<div class="soi-dong ${x.muc}"><span>${x.muc === 'loi' ? '✗' : '⚠'} ${esc(x.chu)}</span><small>${esc(x.goiY)}</small></div>`).join('')}
+    ${clip.length ? `<div class="soi-nhom">Từng clip</div>${clip.map(c => `<div class="soi-dong nhac"><span>Clip ${c.k + 1} · ${esc(c.x.ten)}</span><small>${c.l.map(z => `${esc(z.chu)} → ${esc(z.goiY)}`).join('<br>')}</small></div>`).join('')}` : ''}
+    <div class="soi-dat">${dat.map(x => `<span>✓ ${esc(x)}</span>`).join('')}</div>
+    <div class="nho">${nhac.join('<br>')}</div>`;
+  el.classList.remove('an');
 }
+const g1 = x => x.toFixed(1).replace('.', ',');
 
 // ---------- caption gợi ý ----------
 const TAG = [[/find ?x(\d+)/i, m => '#oppofindx' + m[1]], [/reno ?(\d+)/i, m => '#reno' + m[1]], [/coloros ?(\d+)/i, m => '#coloros' + m[1]], [/a(\d) ?pro/i, m => '#oppoa' + m[1] + 'pro']];
