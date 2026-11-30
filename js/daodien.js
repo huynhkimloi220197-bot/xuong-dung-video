@@ -38,7 +38,7 @@ export function tachCau(chu) {
 // ---- loại video PG: khuyến mãi / mẹo dùng máy / giới thiệu máy (tự nhận từ lời nói hoặc ý gõ) ----
 const KM = /(khuyến mãi|ưu đãi|giảm giá|giảm \d|giảm ngay|(^|\s)tặng(\s|$)|trả góp|voucher|chỉ còn|giá sốc|mua ngay|hôm nay mua|ghé cửa hàng|tại cửa hàng)/i;
 const MEO = /(mẹo|thủ thuật|hướng dẫn|cách (để |bật |tắt |làm |chụp |quay )|vào cài đặt|bấm vào|chọn mục)/i;
-export function loaiVideo(txt, soBuoc = 0) { if (KM.test(txt)) return 'khuyenmai'; if (soBuoc >= 2 || MEO.test(txt)) return 'meo'; return 'gioithieu'; }
+export function loaiVideo(txt, soBuoc = 0) { if (KM.test(txt)) return 'khuyenmai'; if (/(\d+|hai|ba|bốn|năm)\s+(lý do|lí do|điều|điểm|ưu điểm)/i.test(txt)) return 'gioithieu'; if (soBuoc >= 2 || MEO.test(txt)) return 'meo'; return 'gioithieu'; }
 export const TEN_LOAI_VIDEO = { khuyenmai: 'Khuyến mãi cửa hàng', meo: 'Mẹo dùng máy', gioithieu: 'Giới thiệu máy' };
 
 // ---- 7 công thức hook (học từ sheet 159 hook) — lập danh sách theo câu nói đầu; "Dựng kiểu khác" đổi sang kiểu kế tiếp ----
@@ -47,6 +47,8 @@ export function cacHook(cau0, may) {
   const them = (h, d = 1) => { if (h && !ds.some(x => x.lon === h.lon)) ds.push({ ...h, d }); };
   if (/(có gì mới|tính năng (gì )?mới|có gì hay|điểm gì mới)/i.test(c) && may.length) them(may.length >= 2 ? { nho: `${may[0]} × ${may[1]}`, lon: 'CÓ GÌ MỚI?' } : { nho: '', lon: `${may[0]} CÓ GÌ MỚI?` }, 5.5);
   const hoi = c.match(/([^,.!?]*)\?/); if (hoi) { const ws = sach(hoi[1]).trim().replace(/^(và |thế |vậy )?((các )?bạn (có )?(biết|nghĩ|thấy)( là)?|có (ai|bao giờ)( bạn)?( biết)?|bạn đã bao giờ)\s+/i, '').split(/\s+/).filter(w => !(nho && /^(oppo|find|x\d+\w*|reno\d*\w*|pro|ultra|plus)$/i.test(w))); them({ nho, lon: (ws.length <= 6 ? ws : ws.slice(-5)).join(' ').toUpperCase() + '?' }, 5); }   // 1. câu hỏi (bỏ "bạn có biết")   // 1. câu hỏi → đuôi câu hỏi
+  { const l = c.match(/(\d+|hai|ba|bốn|năm)\s+(lý do|lí do|điều|điểm|mẹo|cách|tính năng)\s*([^,.!?]{0,40})/i), sau = c.match(/sau\s+(\d+|một|hai|ba)\s+(năm|tháng|tuần|ngày)/i);
+    if (l) { const n = /^\d+$/.test(l[1]) ? l[1] : { hai: 2, ba: 3, bốn: 4, năm: 5 }[l[1].toLowerCase()]; them({ nho: sau ? `SAU ${sau[1].toUpperCase()} ${sau[2].toUpperCase()} DÙNG` : nho, lon: `${n} ${l[2].toUpperCase()}${/thích|mê|ưng|yêu/i.test(l[3]) ? ' MÌNH THÍCH' : ''}${may[0] ? ' ' + may[0] : ''}` }, 5.6); } }   // 0. "3 lý do mình thích…"
   let m = c.match(/sau\s+(\d+|một|hai|ba)\s+(năm|tháng|tuần|ngày)/i); if (m) them({ nho, lon: `SAU ${m[1].toUpperCase()} ${m[2].toUpperCase()}…` }, 4);   // 2. thời gian dùng thật
   m = c.match(/(đừng|sai lầm|cẩn thận|coi chừng)\s+([^,.!?]{0,24})/i); if (m) them({ nho, lon: `${m[1]} ${m[2]}`.trim().toUpperCase() + '!' }, 5);   // 3. cảnh báo
   m = c.match(/(\d+[.,]?\d*)\s*(mah|w|hz|mp|gb|triệu|giờ|%)/i); if (m) them({ nho, lon: `${m[1]}${m[2].toUpperCase()}` }, 4);   // 4. con số gây sốc
@@ -76,12 +78,18 @@ export function daoDien(kh) {
   const ds = cacHook(cauH, mayCua(cauH)).sort((x, y) => y.d - x.d), h = ds.length ? ds[(kh.bien || 0) % ds.length] : null;
   if (h) hieu.push({ loai: 'hook', t: 0, dai: Math.max(2.5, Math.min(4, cau[0].t1 + 0.3)), nho: h.nho, lon: h.lon });
   let soBuoc = 0, nhanTruoc = '', mayTruoc = ''; const dsNhan = [];
+  const tatCa = cau.map(c => c.chu).join(' '), lietKe = /(\d+|hai|ba|bốn|năm)\s+(lý do|lí do|điều|điểm|ưu điểm)/i.test(tatCa);   // video liệt kê lý do: "đầu tiên/thứ hai" là mục, không phải bước làm
+  const MUC = /^(và )?(đầu tiên|thứ nhất|thứ hai|thứ ba|thứ tư|thứ năm|cuối cùng)\b/i, TEN_MUC = /^(thiết kế|camera|màn hình|pin|sạc nhanh|sạc|hiệu năng|chơi game|độ mượt|sự mượt mà|âm thanh|độ bền|giá|AI)/i;
   cau.forEach((c, i) => {
     if (i === 0 && h) return;
     const may = timMay(c.chu);
     // 2) bước hướng dẫn
     const lc = c.chu.trim();
-    if (BUOC.test(lc) || (soBuoc > 0 && DONG_TU.test(lc))) {
+    if (lietKe) {
+      if (MUC.test(lc)) { soBuoc++; const sau = lc.replace(/[.,!?]+/g, ' ').split(/\s(?:đó )?(?:chính )?là\s/i)[1] || '', k = sau.match(TEN_MUC);
+        const ten = (k ? k[0] : sau.split(/\s+/).slice(0, 2).join(' ')).toUpperCase();
+        hieu.push({ loai: 'buoc', t: c.t0, dai: Math.min(3.5, c.t1 - c.t0 + 0.2), so: soBuoc, ten, nhanSo: 'LÝ DO' }); return; }
+    } else if (BUOC.test(lc) || (soBuoc > 0 && DONG_TU.test(lc))) {
       soBuoc++; const m = lc.match(DONG_TU); let ten = '';
       if (m) { const ws = sach(lc.slice(lc.search(DONG_TU) + m[0].length)).split(/\s+/), k = ws.findIndex((w, j) => j && /^(và|rồi|là|để|thì|nha|nhé|của|xong)$/i.test(w)); ten = ws.slice(0, Math.min(4, k > 0 ? k : 4)).join(' ').toUpperCase(); }
       hieu.push({ loai: 'buoc', t: c.t0, dai: Math.min(4, c.t1 - c.t0 + 0.2), so: soBuoc, ten });

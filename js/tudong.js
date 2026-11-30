@@ -150,8 +150,8 @@ export function lapKeHoach(ds, cd) {
       const tongDung = phu.reduce((s, v) => s + (v.sangDen - v.sangTu), 0); let u = 0;
       phu.forEach((v, j) => {
         const d = j === phu.length - 1 ? D - u : D * (v.sangDen - v.sangTu) / tongDung, dung = v.sangDen - v.sangTu;
-        const toc = Math.min(1.6, Math.max(0.6, dung / d)), b = Math.min(v.sangDen, v.sangTu + d * toc);
-        doan.push({ r: v, a: v.sangTu, b, toc, t0: t + u, dai: d, zoom: 1, chuyen: doan.length ? KIEU[so++ % KIEU.length] : null }); u += d; daDung.add(v);
+        const lay = Math.min(dung, d * Math.min(1.25, Math.max(0.6, dung / d))), a = lay < dung - 0.3 ? doanDep(v, lay) : v.sangTu;   // tua tối đa 1,25 lần, dư thì lấy khúc đẹp nhất
+        doan.push({ r: v, a, b: a + lay, toc: lay / d, t0: t + u, dai: d, zoom: 1, chuyen: doan.length ? KIEU[so++ % KIEU.length] : null }); u += d; daDung.add(v);
       });
       themChu((r.chu || []).filter(w => !(lap.get(r) || []).some(([a, b]) => w.us >= a && w.ue <= b)), gh.doi, t); t += D; daDung.add(r);
     } else if (!r.laAm) {                            // clip không lời đứng riêng: dựng nhanh, tối đa 3 giây/clip, giữ tiếng nền nhỏ
@@ -188,7 +188,7 @@ export function lapKeHoach(ds, cd) {
       const muons = s.dai >= 8 ? (dau ? [2.0, s.dai * 0.65] : [s.dai * 0.3, s.dai * 0.7]) : [dau ? 2.0 : Math.max(1.2, s.dai * 0.45)];
       let cur = s;
       for (const m of muons) {
-        const muon = s.t0 + m, lo = Math.max(cur.t0 + 0.8, cuoiB + 3.0), hi = cur.t0 + cur.dai - dai - 0.6;
+        const muon = s.t0 + m, lo = Math.max(cur.t0 + 0.8, cuoiB + 3.0), hi = Math.min(cur.t0 + cur.dai - dai - 0.6, t - dai - 2.5);   // không chèn cảnh vào 2,5 giây cuối (giữ mặt người nói lúc kết)
         const w = chu.filter(x => x.us >= lo && x.us <= hi).sort((x, y) => Math.abs(x.us - muon) - Math.abs(y.us - muon))[0];
         const c = w ? w.us : muon; if (c < lo || c > hi) continue;
         const b = layB(dai, dau && m === muons[0]); if (!b) break;
@@ -266,7 +266,7 @@ export function lapKeHoach(ds, cd) {
     for (const [i, k] of Object.entries(tay.chuyen || {})) if (kh.doan[i]) kh.doan[i].chuyen = k || null;
   }
   // loại video + nút cuối (PG: luôn có FOLLOW; video khuyến mãi thêm "GHÉ <cửa hàng>")
-  kh.loai = loaiVideo([...kh.loi.map(w => w.chu), ...(g.y || [])].join(' '), kh.hieu.filter(h => h.loai === 'buoc').length);
+  kh.loai = loaiVideo([...kh.loi.map(w => w.chu), ...(g.y || [])].join(' '), kh.hieu.filter(h => h.loai === 'buoc' && !h.nhanSo).length);
   if (!tay?.hieu && !g.tatDaoDien && !(g.boHieu || []).includes('cta')) {
     let c = kh.hieu.find(h => h.loai === 'cta');
     if (!c && kh.tong >= 8) { c = { loai: 'cta', t: kh.tong - 2.6, dai: 2.5 }; kh.hieu.push(c); }

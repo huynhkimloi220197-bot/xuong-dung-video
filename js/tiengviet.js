@@ -49,7 +49,9 @@ function vietSo({ v, bac, thap }) {
   return v < 10000 ? String(v) : chamNghin(v);
 }
 
-const CHINH_TA = [[/hình nên/g, 'hình nền'], [/màn hình nên/g, 'màn hình nền'], [/tròn trượt/g, 'trơn trượt'], [/(^|\s)(phô|phò|pho|pha|fo) ?(lâu|lô|lồ|lố|low)(?=\s|[.,!?]|$)/gi, '$1follow'], [/(^|\s)(com men|côm men|kom men)(?=\s|[.,!?]|$)/gi, '$1comment']];
+const CHINH_TA = [[/(^|\s)la ?(?:bê|mi|mì|mê|be|my) ?(?:la|na|nơ|nờ) ?(?:phờ|phơ|flo|flow|phlo) ?(?:lâu|lô|lồ|low)?(?=\s|[.,!?]|$)/gi, '$1Laminar Flow'], [/tần (?:catwalk|số qué|sổ quét|số quyết|số quét)/gi, 'tần số quét'],
+  [/(?:một trăm|100) bốn(?: mươi)?(?: bốn| 4)? (?:mét|hét|héc|hẹc|hertz)/gi, '144Hz'], [/gi[ặậạ]t l[ắaặ]c/gi, 'giật lag'], [/(mở|tải|cài|nhiều|các|chuyển) áp(?=\s|[.,!?]|$)/gi, '$1 app'], [/camera tê lê/gi, 'camera tele'],
+  [/cấm tay/gi, 'cấn tay'], [/mượt bà(?=\s|[.,!?]|$)/gi, 'mượt mà'], [/(^|\s)sao (\d+|một|hai|ba) (tháng|năm|tuần|ngày)/gi, '$1sau $2 $3'], [/(^|\s)việc màn hình/gi, '$1viền màn hình'], [/(thân máy|siêu|rất|cực) mộng/gi, '$1 mỏng'], [/hình nên/g, 'hình nền'], [/màn hình nên/g, 'màn hình nền'], [/tròn trượt/g, 'trơn trượt'], [/(^|\s)(phô|phò|pho|pha|fo) ?(lâu|lô|lồ|lố|low)(?=\s|[.,!?]|$)/gi, '$1follow'], [/(^|\s)(com men|côm men|kom men)(?=\s|[.,!?]|$)/gi, '$1comment']];
 export const chinhTa = s => CHINH_TA.reduce((x, [a, b]) => x.replace(a, b), s.replace(/\uFFFD+/g, ' '));   // bỏ ký tự lỗi bộ nghe đôi khi sinh ra
 
 // --- tên máy, thuật ngữ (theo cách bộ nghe hay viết) ---
@@ -59,16 +61,17 @@ const OB2 = new Set(['bố', 'bồ', 'bổ', 'pổ']);   // "ông bố" chỉ l�
 const O1 = new Set(['oppo', 'opo', 'upple', 'uppo', 'oppô', 'ốppô', 'ôpô', 'opô', 'ôppô']);
 const FA = new Set(['phai', 'phải', 'phái', 'phài', 'pháy', 'phay', 'fai', 'fine', 'find', 'phây', 'fight', 'fire', 'file']);
 const XA = new Set(['ít', 'ích', 'ếch', 'ịch', 'x', 'ex', 'ịt', 'ét', 'ích']);
-const CA = new Set(['calo', 'cà', 'ca', 'cô', 'color', 'cole', 'colo', 'kalo', 'co', 'côlơ', 'calơ', 'cala', 'ka', 'khô', 'cồ', 'cò', 'cover', 'cala']);
+const CA = new Set(['calo', 'caloil', 'cà', 'ca', 'cô', 'color', 'cole', 'colo', 'kalo', 'co', 'côlơ', 'calơ', 'cala', 'ka', 'khô', 'cồ', 'cò', 'cover', 'cala']);
 const CL = new Set(['lơ', 'lo', 'lờ', 'lô', 'rơ', 'lớ']);
-const OS = new Set(['web', 'os', 'ôét', 'oét', 'ét', 'quét', 'wet', 'ướt', 'oes', 'ôs', 'ốt', 'ui', 'uét', 'oss', 'wét', 'oát', 'west', 'wes', 'quest']);
+const OS = new Set(['web', 'oeph', 'oép', 'ôép', 'os', 'ôét', 'oét', 'ét', 'quét', 'wet', 'ướt', 'oes', 'ôs', 'ốt', 'ui', 'uét', 'oss', 'wét', 'oát', 'west', 'wes', 'quest']);
 const RA = new Set(['reno', 'rino', 'rênô', 'rinô', 'renô', 'renault', 'renovo', 'renô', 'reno+', 'rêno', 'renau']);
 const RA2 = new Set(['rê', 'ri', 're', 'rì', 'rế']); const RB = new Set(['nô', 'no', 'nồ', 'nâu', 'nố']);
 const PRO = new Set(['pro', 'prô', 'rô']);
 const C1 = new Set(['caloet', 'calovoet', 'scholes', 'coloet', 'calos', 'colos', 'côlôt', 'coloros', 'colorros', 'calorot', 'kaloet', 'côlơôét']);   // cả cụm ColorOS dính 1 chữ
 const DON = {    // đơn vị đọc → ký hiệu (ghép liền sau số)
   'phần trăm': '%', 'mi li am pe giờ': 'mAh', 'mi li am pe': 'mAh', 'mi li ăm pe': 'mAh', 'mi-li-am-pe': 'mAh', 'mili ampe': 'mAh', 'mah': 'mAh',
-  'oát': 'W', 'oắt': 'W', 'w': 'W', 'héc': 'Hz', 'hẹc': 'Hz', 'hec': 'Hz', 'hz': 'Hz',
+  'oát': 'W', 'oắt': 'W', 'w': 'W', 'héc': 'Hz', 'hẹc': 'Hz', 'hec': 'Hz', 'hét': 'Hz', 'hertz': 'Hz', 'hz': 'Hz',
+  'mi li mét': 'mm', 'mi li bét': 'mm', 'mi-li-mét': 'mm', 'milimét': 'mm', 'mm': 'mm',
   'mê ga pixel': 'MP', 'mega pixel': 'MP', 'megapixel': 'MP', 'mê ga pích xeo': 'MP', 'mp': 'MP', 'chấm': null,
   'gi ga bai': 'GB', 'ghi ga bai': 'GB', 'gi ga': 'GB', 'ghi ga': 'GB', 'gb': 'GB', 'tê ra bai': 'TB', 'tb': 'TB', 'ka': 'K', 'k': 'K',
 };
@@ -94,6 +97,8 @@ export function sua(text) {
     const ra = (chu, n) => { const cuoi = goc[i + n - 1].match(/[.,!?;:]+$/)?.[0] || ''; out.push({ chu: chu + cuoi, am: n }); i += n; };
     // OPPO
     if (O1.has(t[i])) { ra('OPPO', 1); continue; }
+    if (t[i] === 'apple' && (FA.has(t[i + 1]) || RA.has(t[i + 1]) || CA.has(t[i + 1]) || C1.has(t[i + 1]))) { ra('OPPO', 1); continue; }   // "OPPO" hay bị nghe thành "apple" khi đứng trước tên máy
+    if (/^\d+[.,]\d+$/.test(goc[i])) { const dv = khopDon(t, i + 1); if (dv) { ra(goc[i] + dv.ky, 1 + dv.n); continue; } }   // "8,35 mi li mét" → 8,35mm
     if (OA.has(t[i]) && OB.has(t[i + 1])) { ra('OPPO', 2); continue; }
     if (OA.has(t[i]) && OB2.has(t[i + 1]) && (FA.has(t[i + 2]) || RA.has(t[i + 2]) || CA.has(t[i + 2]) || C1.has(t[i + 2]) || t[i + 2] === 'a')) { ra('OPPO', 2); continue; }
     // Find X9 / Find X10 Pro / Find X9 Ultra
@@ -117,7 +122,7 @@ export function sua(text) {
     // thuật ngữ nhiều âm tiết
     const ghep = t.slice(i, i + 4).join(' ');
     let m;
-    if ((m = ghep.match(/^(?:ha|hát|hắt|hạt|has) ?(?:xen|sen|sồ|xồ|xơn|sơn|xel|sel|sel) ?(?:bờ lát|blát|blad|lát|bát|blát)/))) { ra('Hasselblad', m[0].split(' ').length); continue; }
+    if ((m = ghep.match(/^(?:ha|hát|hắt|hạt|has) ?(?:xen|sen|sồ|số|xồ|xơn|sơn|xel|sel|sel) ?(?:bờ lát|blát|blad|lát|bát|blát|flash|phờ lát|bờ lách)/))) { ra('Hasselblad', m[0].split(' ').length); continue; }
     if ((m = ghep.match(/^(?:súp|super|su|xúp|xu) ?(?:pơ|bơ|per)? ?(?:vúc|vooc|vuốc|vóc|vuc|vút)/))) { ra('SuperVOOC', m[0].split(' ').length); continue; }
     if ((m = ghep.match(/^(?:ây|ê|ấy) ai(?![\p{L}])/u))) { ra('AI', 2); continue; }
     if ((m = ghep.match(/^(?:ca|cam) mê ra/))) { ra('camera', 3); continue; }
@@ -142,7 +147,7 @@ export function sua(text) {
 }
 
 // câu hỏi tiếng Việt (bộ nghe hay bỏ dấu "?")
-const HOI_CUOI = /(không|chưa|à|hả|nhỉ|chứ|hông|ha|hở|sao|nào|đâu)$/i;
+const HOI_CUOI = /(?:^|\s)(không|chưa|à|hả|nhỉ|chứ|hông|hở|sao|nào|đâu)$/i;   // đúng nguyên chữ: "là", "mà", "nha" không phải câu hỏi
 const HOI_GIUA = /(bao nhiêu|có gì|gì mới|gì hay|gì không|tại sao|vì sao|làm sao|như thế nào|thế nào|ở đâu|khi nào|cái nào|máy nào|nào hơn|hay là|phải không|đúng không|được không|có nên|nên mua)/i;
 export const laCauHoi = c => HOI_CUOI.test(c.replace(/[.,!?]+$/, '').trim()) || HOI_GIUA.test(c);
 
@@ -167,6 +172,7 @@ export function suaTheoMay(ws, may) {
       const duoi = ws[j].chu.match(/[.,!?;:]+$/)?.[0] || '', dau = /^\p{Lu}/u.test(ws[i].chu) && i === 0;
       out.push({ ...ws[i], chu: (dau ? 'Find' : 'Find') + ' X' + so + duoi, ue: ws[j].ue, nhan: true }); i = j; continue;
     }
+    if (FA.has(a) && L(out.at(-1)?.chu) === 'oppo' && !(b && (/^\d/.test(b) || b in SO_DOC || /^x\d/.test(b)))) { out.push({ ...ws[i], chu: 'Find X' + so + (ws[i].chu.match(/[.,!?;:]+$/)?.[0] || ''), nhan: true }); continue; }   // "OPPO file này" → OPPO Find X10 này
     out.push(ws[i]);
   }
   return out;
@@ -200,6 +206,13 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('tiengviet.js'
     ['đây là sản phẩm reno mười sáu đang dùng phiên bản cover west mười sáu', 'Đây là sản phẩm Reno16 đang dùng phiên bản ColorOS 16.'],
     ['mở file chính của dự án', 'Mở file chính của dự án.'],
     ['bạn thấy tính năng này ở trên oppo phai chín và calo web mb thế nào hãy phô lâu kênh của mình', 'Bạn thấy tính năng này ở trên OPPO Find X9 và ColorOS 17 thế nào hãy follow kênh của mình?'],
+    ['sau 1 tháng sử dụng apple find x10 này', 'Sau 1 tháng sử dụng OPPO Find X10 này.'],
+    ['thân máy mộng chỉ 8,35 mi li bét nên cầm không bị cấm tay', 'Thân máy mỏng chỉ 8,35mm nên cầm không bị cấn tay.'],
+    ['hệ thống 2 camera hát số flash 200 mê ga pixel gồm camera chính và camera tê lê', 'Hệ thống 2 camera Hasselblad 200MP gồm camera chính và camera tele.'],
+    ['sự mượt mà của caloil oeph 17 cùng với màn hình tần catwalk lên đến một trăm bốn mét', 'Sự mượt mà của ColorOS 17 cùng với màn hình tần số quét lên đến 144Hz.'],
+    ['thuật toán mượt mà la bê la phờ lâu nên mở áp nhanh mà không giặt lắc', 'Thuật toán mượt mà Laminar Flow nên mở app nhanh mà không giật lag.'],
+    ['thứ hai đó chính là', 'Thứ hai đó chính là.'],
+    ['thuật toán mượt bà la mi na phờ lâu', 'Thuật toán mượt mà Laminar Flow.'], ['sao 1 tháng sử dụng em cảm thấy thế nào', 'Sau 1 tháng sử dụng em cảm thấy thế nào?'],
   ];
   let ok = 0;
   for (const [vao, mong] of THU) {
@@ -210,7 +223,7 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('tiengviet.js'
   console.log(`${ok}/${THU.length}`);
   const tm = (c, may) => suaTheoMay(c.split(' ').map((w, i) => ({ chu: w, us: i, ue: i + 0.9 })), may).map(w => w.chu).join(' ');
   const T2 = [[tm('ở trên file chính và ColorOS 17', 'Find X9'), 'ở trên Find X9 và ColorOS 17'], [tm('mở file chính của dự án', ''), 'mở file chính của dự án'],
-    [tm('máy phai ích mười rất mượt.', 'Find X10'), 'máy Find X10 rất mượt.'], [tm('file chính của máy', 'Reno16'), 'file chính của máy']];
+    [tm('máy phai ích mười rất mượt.', 'Find X10'), 'máy Find X10 rất mượt.'], [tm('file chính của máy', 'Reno16'), 'file chính của máy'], [tm('đang sử dụng OPPO file này sau 1 tháng', 'Find X10'), 'đang sử dụng OPPO Find X10 này sau 1 tháng']];
   let ok2 = 0; for (const [ra, mong] of T2) { const d = ra === mong; ok2 += d; if (!d) console.log('SAI theo máy:', ra, '| mong:', mong); }
   console.log(`theo máy ${ok2}/${T2.length}`);
 }

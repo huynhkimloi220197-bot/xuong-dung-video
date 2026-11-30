@@ -137,7 +137,8 @@ export async function nghe(x, bao = () => {}, khoa = null) {
   });
   // tách câu tại chỗ ngừng > 0,45s hoặc dấu câu → thêm dấu, viết hoa từng câu
   const out = []; let cau = [];
-  ws.forEach((w, i) => { cau.push(w); const sau = ws[i + 1]; if (!sau || sau.us - w.ue > 0.45 || /[.?!]$/.test(w.chu)) { out.push(...hoanThien(cau)); cau = []; } });
+  const KHONG_CUOI = /^(thứ|là|của|và|những|các|với|để|cho|thì|mà|như|rất|đó)$/i;   // câu không kết thúc bằng các chữ này ("Thứ. Hai" → "Thứ hai")
+  ws.forEach((w, i) => { cau.push(w); const sau = ws[i + 1], ho = sau ? sau.us - w.ue : 9; if (!sau || /[.?!]$/.test(w.chu) || (ho > 0.45 && !(KHONG_CUOI.test(w.chu) && ho < 1.5))) { out.push(...hoanThien(cau)); cau = []; } });
   return out.filter(w => w.chu).map(w => ({ chu: w.chu, us: w.us, ue: w.ue, nhan: NHAN.test(w.chu) }));
 }
 

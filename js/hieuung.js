@@ -41,7 +41,7 @@ export function chiaDoi(ctx, h, u, anhKhac) {
 function nhan(ctx, h, u, Y = Y_TREN) { const a = vao(u, h.dai); ctx.save(); ctx.globalAlpha = a.a; E.chip(ctx, h.chu, Y, CHUAN.mau.troi, 46, W / 2, a.s); ctx.restore(); }
 
 function buoc(ctx, h, u, Y = Y_TREN) {
-  const a = vao(u, h.dai), txt = h.ten ? `BƯỚC ${h.so} · ${h.ten}` : `BƯỚC ${h.so}`;
+  const a = vao(u, h.dai), dau = h.nhanSo || 'BƯỚC', txt = h.ten ? `${dau} ${h.so} · ${h.ten}` : `${dau} ${h.so}`;
   ctx.save(); ctx.globalAlpha = a.a;
   const px = E.vuaChu(ctx, txt, 'BVX', 46, 860); E.chip(ctx, txt, Y, CHUAN.mau.vang, px, W / 2, a.s);
   ctx.restore();

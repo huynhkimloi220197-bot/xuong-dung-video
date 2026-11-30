@@ -9,7 +9,7 @@ import { TEN_LOAI_VIDEO } from './daodien.js';
 import { ganGoiY, tinhDangChon, yTuongNay } from './goiy-ui.js';
 import { TINH, capCau } from './goiy.js';
 import { soiClip, soiVideo, TIEU_CHI_CLIP } from './soi.js';
-const PHIEN_BAN = '0.9.0';
+const PHIEN_BAN = '0.9.1';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
