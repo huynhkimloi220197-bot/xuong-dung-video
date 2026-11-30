@@ -4,7 +4,7 @@ import { Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink, Output, Mp
 import { CHUAN } from './config.js';
 import * as E from './effects.js';
 import { docAm, timGiu, ghep, canGiong, tronAm, sfx, db, SR, dbKhung } from './audio.js';
-import { timMay } from './daodien.js';
+import { timMay, cacHook } from './daodien.js';
 import { nghe, gomCum } from './nghe.js';
 import { daoDien } from './daodien.js';
 import { veHieu, TIENG } from './hieuung.js';
@@ -117,7 +117,7 @@ export function lapKeHoach(ds, cd) {
   let tong = t + 0.05;
   // góp ý: sửa chữ, bỏ đoạn, chữ chèn, hook
   for (const [a, b] of g.sua || []) for (const w of chu) if (w.chu.toLowerCase().replace(/[,.?!]/g, '') === a.toLowerCase()) w.chu = w.chu.replace(new RegExp(a, 'i'), b);
-  const kh = { doan, am, chu, cum: [], tong, chen: g.chen || [], hook: g.hook || null, coChu: g.coChu ?? 1, nhac: g.nhac ?? 1, che: g.che || [], zoomVao: g.zoomVao || [] };
+  const kh = { doan, am, chu, cum: [], tong, may: g.may || null, bien: g.bien || 0, chen: g.chen || [], hook: g.hook || null, coChu: g.coChu ?? 1, nhac: g.nhac ?? 1, che: g.che || [], zoomVao: g.zoomVao || [] };
   // bỏ đoạn (theo giờ video): dời mọi thứ phía sau lên
   for (const [a, b] of (g.bo || []).slice().sort((x, y) => y[0] - x[0])) boDoan(kh, a, b);
   // BỘ ĐẠO DIỄN: đọc lời nói → tự đặt hook, nhãn máy, chia đôi, bước, số, giá, follow (góp ý có thể bỏ/thêm)
@@ -131,7 +131,7 @@ export function lapKeHoach(ds, cd) {
   kh.loi = kh.chu; if (g.phuDe === false) kh.chu = [];
   // clip không lời: lấy tên máy từ tên file làm thẻ mở đầu (vd "find x9 man hinh.mp4")
   kh.khongLoi = !kh.loi.length;
-  if (kh.khongLoi && !kh.hook && !('hook' in g) && !g.tatDaoDien) { const may = timMay(ds.map(r => r.ten.replace(/[_\-.]+/g, ' ')).join(' ')); if (may.length) kh.hook = { nho: may[1] || '', lon: `${may[0]} CÓ GÌ HAY?`, dai: 2.5, tuDong: true }; }
+  if (kh.khongLoi && !kh.hook && !('hook' in g) && !g.tatDaoDien) { let may = timMay(ds.map(r => r.ten.replace(/[_\-.]+/g, ' ')).join(' ')); if (!may.length && g.may) may = [g.may.toUpperCase()]; const cs = cacHook(null, may); if (cs.length) { const h = cs[(g.bien || 0) % cs.length]; kh.hook = { nho: h.nho || may[1] || '', lon: h.lon, dai: 2.5, tuDong: true }; } }
   // THAO TÁC TAY trên bảng dựng (ghi lại để dựng lại vẫn giữ): cắt đoạn, chữ/hiệu ứng, phụ đề sửa tay, chuyển cảnh
   const tay = g.tay;
   if (tay) {

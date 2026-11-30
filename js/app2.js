@@ -4,7 +4,8 @@ import { hieuGopY, MAU_CAU } from './gopy.js';
 import { docAm, db, timNhip } from './audio.js';
 import { datMoHinh, gomCum } from './nghe.js';
 import { BangDung, TEN_LOAI } from './timeline.js';
-const PHIEN_BAN = '0.5.0';
+import { MAY } from './may.js';
+const PHIEN_BAN = '0.5.1';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -20,6 +21,25 @@ for (const id of ['cdPhuDe', 'cdChinhXac', 'cdCao']) { const el = $('#' + id); t
 datMoHinh($('#cdChinhXac').checked);
 async function kiemBan() { try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); const v = (await r.json()).phien_ban; if (v && v !== PHIEN_BAN) $('#banMoi').classList.remove('an'); } catch { } }
 $('#taiLai').onclick = () => location.reload(); kiemBan(); setInterval(kiemBan, 600000);
+// hashtag luôn thêm (mỗi PG/kênh tự đặt 1 lần)
+const cdTag = $('#cdTag'); try { cdTag.value = localStorage.getItem('xd_tag') ?? '#oppo'; } catch { cdTag.value = '#oppo'; }
+cdTag.onchange = () => { try { localStorage.setItem('xd_tag', cdTag.value.trim()); } catch { } if (ban[dangXem]) veCaption(ban[dangXem].kh); };
+const DIEN_THOAI = matchMedia('(max-width: 760px)').matches;
+if (matchMedia('(pointer: coarse)').matches) $('.tha-chu').innerHTML = '<b>📱 Chạm để chọn video</b><br><span class="nho">chọn nhiều video một lần · thêm được file ghi âm giọng · máy giữ đúng thứ tự</span>';
+
+// ---------- máy trong video: PG chạm 1 lần → nhãn máy, chữ mở đầu, hashtag ----------
+let mayChon = null; try { mayChon = localStorage.getItem('xd_may') || null; } catch { }
+function veMay() {
+  const el = $('#chonMay'); el.innerHTML = '';
+  for (const ten of ['', ...MAY.map(m => m.ten)]) {
+    const b = document.createElement('button'); b.textContent = ten || 'Tự nhận'; if ((mayChon || '') === ten) b.className = 'dang';
+    b.onclick = () => {
+      mayChon = ten || null; try { mayChon ? localStorage.setItem('xd_may', mayChon) : localStorage.removeItem('xd_may'); } catch { }
+      veMay(); gop.may = mayChon; if (ban.length && !banDang) dung(`Máy: ${ten || 'tự nhận'}`, true);
+    };
+    el.append(b);
+  }
+}
 
 // ---------- thêm file ----------
 const tha = $('#tha');
@@ -100,6 +120,7 @@ async function dung(ghiChu, lapLai = false) {
     tienDo(`Xong ${duAn.tong.toFixed(1)} giây video · dựng mất ${((performance.now() - t0) / 1000).toFixed(0)} giây`, 1);
     $('#phanHoi').innerHTML = duAn.khongLoi && !duAn.hook ? '<span class="ok">Clip không có lời nói nên máy chưa biết ghi chữ gì — bấm "+ Thẻ mở đầu" hoặc "+ Nhãn" trên thanh công cụ.</span>' : '';
     for (const id of ['#khuGopY', '#khuLichSu', '#taiVe', '#khuBang']) $(id).classList.remove('an');
+    if (DIEN_THOAI && ban.length === 1) document.querySelector('.khung-xem').scrollIntoView({ behavior: 'smooth', block: 'start' });
     banDang = false; danhDau(false); bang.ve(duAn); veThuocTinh(bang.chon);
   } catch (e) { tienDo('Lỗi: ' + e.message); console.error(e); }
   finally { banDang = false; $('#dung').disabled = false; $('#sua').disabled = false; $('#nutDungLai').disabled = !chuaDung; }
@@ -266,10 +287,34 @@ cv.onpointerup = e => {
   suaTay(() => duAn.che.push({ x, y, w, h, t0: 0, t1: 1e9 }), 'che một vùng');
 };
 
+// ---------- lưu / chia sẻ / kiểu khác (điện thoại) ----------
+$('#nutChiaSe').onclick = async () => {
+  const b = ban[dangXem]; if (!b) return;
+  const f = new File([b.blob], tenGoc() + '_DUNG.mp4', { type: 'video/mp4' });
+  try { await navigator.clipboard?.writeText($('#caption').dataset.chep || ''); } catch { }
+  if (navigator.canShare?.({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); tienDo('Đã mở chia sẻ — caption đã chép sẵn, vào TikTok dán vào ô mô tả.'); }
+    catch (e) { if (e.name !== 'AbortError') tienDo('Chưa chia sẻ được: ' + e.message); }
+  } else { tai(b.blob, f.name); tienDo('Máy này chưa chia sẻ thẳng được nên đã lưu video. Mở TikTok, chọn video vừa lưu; caption đã chép sẵn.'); }
+};
+$('#nutKieuKhac').onclick = () => { if (banDang) return; gop.kieu = (gop.kieu || 0) + 1; gop.bien = (gop.bien || 0) + 1; delete gop.tay; hoanTac = []; dung('Dựng kiểu khác', true); };
+$('#moBang').onclick = () => { document.body.classList.toggle('mo-bang'); if (document.body.classList.contains('mo-bang') && duAn) bang.ve(duAn); };
+// nói góp ý thay vì gõ (nhận giọng của Chrome — chỉ gửi câu nói, không gửi video)
+const NhanGiong = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!NhanGiong) $('#noi').classList.add('an');
+else $('#noi').onclick = () => {
+  const r = new NhanGiong(), nut = $('#noi'); r.lang = 'vi-VN'; r.interimResults = true;
+  nut.textContent = '🔴 Đang nghe… nói xong tự sửa'; nut.disabled = true;
+  r.onresult = e => { $('#gopY').value = [...e.results].map(x => x[0].transcript).join(' '); };
+  r.onerror = e => { $('#phanHoi').innerHTML = `<span class="loi">Micro chưa nghe được (${e.error}). Cho phép micro hoặc gõ góp ý.</span>`; };
+  r.onend = () => { nut.textContent = '🎤 Nói góp ý'; nut.disabled = false; if ($('#gopY').value.trim()) $('#sua').click(); };
+  try { r.start(); } catch (e) { r.onend(); }
+};
+
 // ---------- tải về ----------
 const tai = (blob, ten) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ten; a.click(); };
 const tenGoc = () => (files[0]?.name || 'video').replace(/\.[^.]+$/, '');
-$('#taiMp4').onclick = () => tai(ban[dangXem].blob, tenGoc() + '_DUNG.mp4');
+$('#taiMp4').onclick = () => { tai(ban[dangXem].blob, tenGoc() + '_DUNG.mp4'); if (DIEN_THOAI) tienDo('Đã lưu video vào máy (thư mục Tải xuống).'); };
 $('#taiNhe').onclick = async () => { tienDo('Đang xuất bản nhẹ…'); tai(await xuat(ban[dangXem].kh, { nhe: true, nhac: nhacDung(), bao: tienDo, huy }), tenGoc() + '_DANG.mp4'); };
 $('#taiKhongNhac').onclick = async () => { tienDo('Đang xuất bản không nhạc…'); tai(await xuat(ban[dangXem].kh, { khongNhac: true, bao: tienDo, huy }), tenGoc() + '_KHONG_NHAC.mp4'); };
 $('#taiBia').onclick = async () => { const b = ban[dangXem]; const hk = b.kh.hook; tai(await anhBia(b.kh, b.gop.biaT ?? 0.5, hk ? { nho: hk.nho, lon: hk.lon } : null), tenGoc() + '_ANH_BIA.jpg'); };
@@ -278,8 +323,11 @@ $('#taiBia').onclick = async () => { const b = ban[dangXem]; const hk = b.kh.hoo
 const TAG = [[/find ?x(\d+)/i, m => '#oppofindx' + m[1]], [/reno ?(\d+)/i, m => '#reno' + m[1]], [/coloros ?(\d+)/i, m => '#coloros' + m[1]], [/a(\d) ?pro/i, m => '#oppoa' + m[1] + 'pro']];
 function veCaption(kh) {
   const all = (kh.loi || kh.chu).map(w => w.chu).join(' '), cau = (all.match(/^.*?[.?!](\s|$)/) || [all.split(' ').slice(0, 14).join(' ')])[0].trim();
-  const tags = ['#xaykenhtiktok', '#oppo']; for (const [re, f] of TAG) { const m = all.match(re); if (m && !tags.includes(f(m))) tags.push(f(m)); }
+  const tags = (cdTag.value || '').split(/[\s,]+/).filter(t => t.startsWith('#'));
+  for (const [re, f] of TAG) { const m = all.match(re); if (m && !tags.includes(f(m))) tags.push(f(m)); }
+  for (const t of MAY.find(x => x.ten === kh.may)?.tag || []) if (!tags.some(x => x.toLowerCase() === t.toLowerCase())) tags.push(t);
   const el = $('#caption'); el.classList.toggle('an', !cau); el.textContent = `Caption gợi ý (bấm để chép):\n${cau} ${tags.join(' ')}`;
-  el.onclick = () => navigator.clipboard?.writeText(`${cau} ${tags.join(' ')}`);
+  el.dataset.chep = `${cau} ${tags.join(' ')}`; el.onclick = () => { navigator.clipboard?.writeText(el.dataset.chep); tienDo('Đã chép caption'); };
 }
 veThuocTinh(null);
+veMay(); gop.may = mayChon;

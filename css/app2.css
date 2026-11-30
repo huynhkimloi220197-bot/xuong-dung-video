@@ -103,3 +103,28 @@ body > main { flex: 1; overflow: auto; min-height: 0; width: 100%; }
 .khung-xem { max-width: 330px; }
 .khung-xem { height: calc(54vh - 120px); min-height: 300px; width: auto; max-width: none; aspect-ratio: 9/16; }
 .bd-khoi.lan2 { top: 50%; } .bd-khoi.lan1 { bottom: 50%; }
+
+/* ---- máy trong video · lưu/chia sẻ ---- */
+#khuMay { margin: 10px 0; }
+.chip-may { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.chip-may button { border-radius: 99px; padding: 7px 14px; }
+.chip-may button.dang { background: var(--troi); color: #0b0d11; border-color: var(--troi); font-family: 'BVX'; }
+button.chinh.xanh { background: #1f7aff; border-color: #1f7aff; }
+#moBang { display: none; }
+
+/* ---- ĐIỆN THOẠI (PG): cuộn cả trang, khung xem to, nút to, bảng dựng ẩn sau nút "Sửa chi tiết" ---- */
+@media (max-width: 760px) {
+  body { height: auto; overflow: auto; display: block; }
+  header { padding: 10px 14px; gap: 8px; } header .phu { display: none; }
+  body > main { display: block; padding: 10px 12px 40px; overflow: visible; }
+  .tha { min-height: 110px; }
+  .khung-xem { height: auto; width: min(100%, 400px); max-width: none; margin: 10px auto 0; }
+  #taiVe { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #taiVe button { width: 100%; padding: 13px 8px; font-size: 16px; }
+  button.chinh { padding: 13px 18px; font-size: 16px; }
+  .mau-cau span { font-size: 14px; padding: 6px 12px; }
+  .khu-bang, .cot-phai { display: none; }
+  body.mo-bang .khu-bang { display: block; max-height: none; }
+  body.mo-bang .cot-phai { display: block; }
+  #moBang { display: inline-block; }
+}
