@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xưởng Dựng Video · OPPO KV Huế</title>
-<link rel="stylesheet" href="css/xuong.css?v=0.13.1">
+<link rel="stylesheet" href="css/xuong.css?v=0.14.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0c11">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -65,6 +65,7 @@
       <ol class="buoc"><li><b>Gửi video gốc</b> — clip quay mặt, cảnh máy, ảnh</li><li><b>Xưởng dựng</b> chuẩn kênh, trả về trong ngày</li><li><b>Xem, tải về đăng TikTok</b> — muốn sửa thì nhắn xưởng</li></ol>
       <button id="nutGui" class="chinh lon" type="button">＋ Gửi video gốc</button>
     </div>
+    <div class="the ke-hoach" id="theKeHoach"></div>
     <div class="dau-muc"><h3>Video của tôi</h3><button id="lamMoi" class="phu" type="button">↻ Làm mới</button></div>
     <div id="dsVideo" class="ds-video"></div>
   </section>
@@ -94,11 +95,24 @@
     <div id="pgDs" class="ds-pg"></div>
   </section>
 
+  <!-- NỘI DUNG THÁNG 12 (PG) -->
+  <section id="mGoiY" class="man an">
+    <button class="quay-lai" data-ve="chinh" type="button">← Trang chính</button>
+    <div class="the">
+      <h2>💡 Nội dung tháng 12</h2>
+      <div id="gyTinh" class="chip-hang"></div>
+      <div class="chip-hang gy-tab mt8"><button type="button" data-gy="y" class="dang">📅 20 video</button><button type="button" data-gy="ai">✍️ Nhờ AI viết</button><button type="button" data-gy="quay">🎥 Cách quay</button><button type="button" data-gy="dang">✅ Trước khi đăng</button></div>
+      <div id="gyNoiDung" class="gy-noi-dung"></div>
+    </div>
+  </section>
+
   <!-- GỬI VIDEO GỐC -->
   <section id="mGui" class="man an">
     <button class="quay-lai" data-ve="chinh" type="button">← Video của tôi</button>
     <div class="the">
       <h2>Gửi video gốc</h2>
+      <div id="kbChon" class="kb-chon an"></div>
+      <button id="chonKb" class="lien-ket trai" type="button">💡 Chọn kịch bản trong 20 video tháng 12</button>
       <label>Tên video<input id="tieuDe" maxlength="60" placeholder="vd: Reno16 chụp chân dung"></label>
       <div class="nhan-o">Máy trong video</div>
       <div id="chonMay" class="chip-hang"></div>
@@ -134,8 +148,8 @@
   </section>
 </main>
 <p id="bao" class="bao an"></p>
-<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.13.1</span></footer>
-<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.13.1", "./js/may.js": "./js/may.js?v=0.13.1", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.13.1"}}</script>
-<script type="module" src="js/xuong.js?v=0.13.1"></script>
+<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.14.0</span></footer>
+<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.14.0", "./js/may.js": "./js/may.js?v=0.14.0", "./js/goiy-xuong.js": "./js/goiy-xuong.js?v=0.14.0", "./js/goiy.js": "./js/goiy.js?v=0.14.0", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.14.0"}}</script>
+<script type="module" src="js/xuong.js?v=0.14.0"></script>
 </body>
 </html>

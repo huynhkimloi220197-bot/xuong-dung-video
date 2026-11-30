@@ -3,9 +3,10 @@
 // Không dựng gì trên máy PG: chỉ nén clip cho nhẹ rồi gửi từng phần lên trạm (Apps Script trong Google của anh Lợi) → Drive.
 import { diaChiTram } from './xuong-cauhinh.js';
 import { MAY } from './may.js';
+import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.13.1';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.14.0';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -18,7 +19,7 @@ const GIAI = {
 };
 let phien = (() => { try { return JSON.parse(localStorage.getItem('xd_phien') || 'null'); } catch { return null; } })();
 let ds = [], dangXem = null, banChon = 0, mayChon = '', tepChon = [], dangGui = false, hen = null;
-let adDs = [], adLoc = 'tat_ca', adTinh = '', xemAd = null, pgDs = [], pgTinh = '', doiMkTuMenu = false;
+let kichBan = null, adDs = [], adLoc = 'tat_ca', adTinh = '', xemAd = null, pgDs = [], pgTinh = '', doiMkTuMenu = false;
 const laAd = () => phien?.pham === 'admin';
 
 // ---------- gọi trạm ----------
@@ -79,7 +80,7 @@ $('#fDangNhap').onsubmit = async e => {
   try {
     const ma = $('#ma').value.trim(), j = await goi('dangNhap', { ma, mk: $('#mk').value });
     $('#mk').value = '';
-    luuPhien({ token: j.token, ten: j.ten, ma, pham: j.admin ? 'admin' : j.canDoiMk ? 'doi' : 'du' });
+    luuPhien({ token: j.token, ten: j.ten, ma, tinh: j.tinh, pham: j.admin ? 'admin' : j.canDoiMk ? 'doi' : 'du' });
     if (j.canDoiMk) { $('#chaoDoi').textContent = `Chào ${j.ten}! Lần đầu đăng nhập, bạn đặt mật khẩu riêng để không ai vào được tài khoản của bạn.`; moDoiMk(false); }
     else vaoTrong();
   } catch (x) { $('#loiDN').textContent = x.message; } finally { nut.disabled = false; }
@@ -89,7 +90,7 @@ $('#fDoiMk').onsubmit = async e => {
   const a = $('#mk1').value, b = $('#mk2').value, toiThieu = laAd() ? 8 : 6;
   if (a.length < toiThieu) return $('#loiDoi').textContent = `Mật khẩu cần ít nhất ${toiThieu} ký tự`;
   if (a !== b) return $('#loiDoi').textContent = 'Hai lần nhập chưa giống nhau';
-  try { const j = await goi('doiMk', { mkMoi: a }); $('#mk1').value = $('#mk2').value = ''; luuPhien({ ...phien, token: j.token, ten: j.ten, pham: j.admin ? 'admin' : 'du' }); bao('Đã lưu mật khẩu mới'); vaoTrong(); }
+  try { const j = await goi('doiMk', { mkMoi: a }); $('#mk1').value = $('#mk2').value = ''; luuPhien({ ...phien, token: j.token, ten: j.ten, tinh: j.tinh || phien.tinh, pham: j.admin ? 'admin' : 'du' }); bao('Đã lưu mật khẩu mới'); vaoTrong(); }
   catch (x) { $('#loiDoi').textContent = x.message; }
 };
 async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); ds = []; adDs = []; hien('DangNhap'); }
@@ -97,7 +98,7 @@ function vaoTrong() { if (laAd()) return hien('Admin'); $('#chaoTen').textConten
 
 // ---------- danh sách video của PG ----------
 async function taiDs(lang = false) {
-  try { const j = await goi('danhSach'); ds = j.ds || []; veDs(); }
+  try { const j = await goi('danhSach'); ds = j.ds || []; veDs(); veKeHoach(); }
   catch (x) { if (/quản lý/.test(x.message)) { luuPhien({ ...phien, pham: 'admin' }); return vaoTrong(); } if (!lang) $('#dsVideo').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 $('#lamMoi').onclick = () => { taiDs(); bao('Đã làm mới'); };
@@ -109,6 +110,21 @@ function veDs() {
     return `<button class="o-video" data-i="${i}" type="button">${anhNho(d)}<span class="ov-chu"><b>${esc(d.tieuDe || 'Video')}</b><small>${gio(d.luc)}${d.may ? ' · ' + esc(d.may) : ''}${d.ban?.length > 1 ? ` · ${d.ban.length} bản` : ''}</small></span><span class="tt ${mau}">${ten}</span>${moi ? '<span class="cham-moi" title="Có tin nhắn mới"></span>' : ''}</button>`; }).join('');
   el.querySelectorAll('.o-video').forEach(b => b.onclick = () => { const d = ds[+b.dataset.i]; dangXem = d.don; banChon = (d.ban?.length || 1) - 1; veXem(); hien('Xem'); });
 }
+
+// ---------- NỘI DUNG THÁNG 12: kế hoạch, kịch bản, cách quay, trước khi đăng ----------
+const daGui = () => new Set(ds.map(d => { const m = (d.tieuDe || '').match(/^\s*#?V(\d{2})\b/i); return m ? '#V' + m[1] : ''; }).filter(Boolean));   // trạm bỏ dấu # khỏi tên (tên thư mục Drive) → nhận cả "V05 …"
+const ND = ganNoiDung({ daGui, guiTheo: y => moGui(y), tinhTen: () => phien?.tinh });
+function veKeHoach() {
+  const gui = daGui(), tn = tuanNay(), tuan = tn || 'Tuần 1', ds20 = ND.yt(), tuanNay20 = ds20.filter(y => y.tuan === tuan);
+  $('#theKeHoach').innerHTML = `<div class="kh-dau"><b>📅 Kế hoạch tháng 12</b><span>Đã gửi <b>${ds20.filter(y => gui.has((y.ma || '').toUpperCase())).length}/20</b></span></div>
+    <p class="mo">${tn ? `${tn} cần quay:` : 'Bắt đầu 1/12 — Tuần 1 cần quay:'}</p>
+    <div class="kh-ds">${tuanNay20.map(y => `<button type="button" class="kh-y${gui.has((y.ma || '').toUpperCase()) ? ' da' : ''}" data-v="${esc(y.ma)}"><b>${esc(y.ma)}</b> ${esc(y.ten)}${gui.has((y.ma || '').toUpperCase()) ? ' ✓' : ''}</button>`).join('')}</div>
+    <div class="hang-nut ba"><button type="button" class="phu" data-nd="y">💡 20 kịch bản</button><button type="button" class="phu" data-nd="quay">🎥 Cách quay</button><button type="button" class="phu" data-nd="dang">✅ Trước khi đăng</button></div>`;
+  $('#theKeHoach').querySelectorAll('[data-nd]').forEach(b => b.onclick = () => moNoiDung(b.dataset.nd));
+  $('#theKeHoach').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { moNoiDung('y'); setTimeout(() => { const d = [...document.querySelectorAll('#gyNoiDung details')].find(x => x.textContent.includes(b.dataset.v)); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 50); });
+}
+function moNoiDung(tab = 'y') { hien('GoiY'); ND.mo(tab); }
+$('#chonKb').onclick = () => { if (dangGui) return; moNoiDung('y'); };
 
 // ---------- xem 1 video (PG: từ danh sách của mình · quản lý: tải riêng từng video) ----------
 const duLieuXem = () => laAd() ? xemAd?.d : ds.find(x => x.don === dangXem);
@@ -200,7 +216,14 @@ function vePG() {
 $('#pgTim').oninput = () => vePG();
 
 // ---------- gửi video gốc (PG) ----------
-$('#nutGui').onclick = () => { tepChon = []; veTep(); $('#tieuDe').value = ''; $('#ghiChu').value = ''; $('#loiGui').textContent = ''; $('#tienGui').classList.add('an'); veMay(); hien('Gui'); };
+$('#nutGui').onclick = () => moGui(null);
+function moGui(y) {
+  if (!dangGui) { tepChon = []; veTep(); $('#ghiChu').value = ''; $('#loiGui').textContent = ''; $('#tienGui').classList.add('an'); }
+  kichBan = y; $('#tieuDe').value = y ? `${y.ma} ${y.ten}`.slice(0, 60) : (dangGui ? $('#tieuDe').value : '');
+  $('#kbChon').classList.toggle('an', !y); $('#chonKb').classList.toggle('an', !!y);
+  if (y) { $('#kbChon').innerHTML = `<b>🎬 Theo kịch bản ${esc(y.ma)}</b><span>${esc(y.ten)}</span><small>Câu mở: “${esc(y.mo)}”</small><button type="button" id="boKb" class="lien-ket">Bỏ kịch bản</button>`; $('#boKb').onclick = () => moGui(null); }
+  veMay(); hien('Gui');
+}
 function veMay() {
   $('#chonMay').innerHTML = ['', ...MAY.map(m => m.ten), 'Máy khác'].map(t => `<button type="button" data-m="${esc(t)}" class="${t === mayChon ? 'dang' : ''}">${t || 'Không nói máy'}</button>`).join('');
   $('#chonMay').querySelectorAll('button').forEach(b => b.onclick = () => { mayChon = b.dataset.m; veMay(); });
@@ -243,7 +266,8 @@ $('#nutGuiDi').onclick = async () => {
   const tieuDe = $('#tieuDe').value.trim() || (mayChon && mayChon !== 'Máy khác' ? `Video ${mayChon}` : 'Video mới');
   try {
     tien(0, 'Tạo đơn…');
-    const { don } = await goi('taoDon', { tieuDe, ghiChu: $('#ghiChu').value.trim(), may: mayChon, soTep: tepChon.length });
+    const kb = kichBan ? `\n\n[Kịch bản ${kichBan.ma} · ${kichBan.ten}]\nCâu mở: ${kichBan.mo}\nDàn ý: ${kichBan.dan.join(' · ')}\nCâu mời: ${kichBan.moi}\nLưu ý: ${kichBan.luu}` : '';
+    const { don } = await goi('taoDon', { tieuDe, ghiChu: ($('#ghiChu').value.trim() + kb).trim().slice(0, 1500), may: mayChon, soTep: tepChon.length });
     const xong = [], n = tepChon.length;
     for (let i = 0; i < n; i++) {
       const goc = tepChon[i];
