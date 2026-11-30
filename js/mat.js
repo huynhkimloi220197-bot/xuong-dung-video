@@ -16,6 +16,32 @@ function boDo() {
   return _bo;
 }
 
+// TÁCH NGƯỜI khỏi nền (chữ nằm sau lưng người như dựng tay kiểu K18) — tải 1 lần, lỗi thì bỏ qua hiệu ứng
+const MO_HINH_NGUOI = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+let _tn = null, _tnSan = null;
+export function layTachNguoi() {
+  _tn ||= (async () => {
+    const { FilesetResolver, ImageSegmenter } = await import(`${MP}/vision_bundle.mjs`);
+    const fs = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+    return ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: MO_HINH_NGUOI }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false });
+  })().then(x => (_tnSan = x)).catch(e => { console.warn('Không tải được bộ tách người', e); _tn = null; return null; });
+  return _tn;
+}
+export const tachNguoiSan = () => _tnSan;
+// mặt nạ người (canvas 270×480, alpha = người) của 1 khung
+let _n = null, _m = null;
+export function matNaNguoi(canvas) {
+  if (!_tnSan) return null;
+  _n ||= Object.assign(document.createElement('canvas'), { width: NHO_W, height: NHO_H }); _m ||= Object.assign(document.createElement('canvas'), { width: NHO_W, height: NHO_H });
+  const nc = _n.getContext('2d', { willReadFrequently: true }); nc.drawImage(canvas, 0, 0, NHO_W, NHO_H);
+  try {
+    const kq = _tnSan.segment(_n), mk = kq.confidenceMasks?.[0]; if (!mk) return null;
+    const f = mk.getAsFloat32Array(), id = new ImageData(mk.width, mk.height);
+    for (let i = 0; i < f.length; i++) { id.data[i * 4 + 3] = Math.max(0, Math.min(255, (f[i] - 0.35) / 0.3 * 255)); }
+    if (_m.width !== mk.width || _m.height !== mk.height) { _m.width = mk.width; _m.height = mk.height; }
+    _m.getContext('2d').putImageData(id, 0, 0); kq.close?.(); return _m;
+  } catch (e) { console.warn('tách người', e); return null; }
+}
 // dùng chung với lượt đọc clip (tudong.js) → mỗi clip chỉ giải mã 1 lần
 export const layBoDo = () => boDo().catch(e => { console.warn('Không tải được bộ dò mặt', e); return null; });
 // mặt to nhất trong 1 khung 270×480 → [x, y, w, h] theo khung 1080×1920
@@ -23,7 +49,7 @@ export function matKhung(fd, canvas) {
   let b = null, to = 0;
   try {
     for (const d of fd.detect(canvas).detections || []) {
-      const bb = d.boundingBox; if (!bb || bb.width * bb.height <= to) continue; to = bb.width * bb.height;
+      const bb = d.boundingBox, diem = d.categories?.[0]?.score ?? 0.5; if (!bb || diem < 0.62 || diem <= to) continue; to = diem;
       b = [(bb.originX - bb.width * 0.12) * K, (bb.originY - bb.height * 0.35) * K, bb.width * 1.24 * K, bb.height * 1.5 * K];
     }
   } catch (e) { console.warn('dò mặt', e); }

@@ -11,7 +11,27 @@ const MAY = [
   [/\b(enco|pad|watch)\s*([\w]+)?/i, m => `OPPO ${m[1].toUpperCase()}${m[2] ? ' ' + m[2].toUpperCase() : ''}`],
   [/\b(iphone|galaxy|xiaomi|vivo|redmi|samsung)\s*([\w]+)?/i, m => `${m[1].toUpperCase()}${m[2] ? ' ' + m[2].toUpperCase() : ''}`],
 ];
-const DON_VI = /^(\d+[.,]?\d*)\s*(mah|w|hz|mp|gb|tb|%|giờ|phút|giây|năm|tháng|ngày|triệu|nghìn|ngàn|k|lần|inch|độ|°)$/i;
+const DON_VI = /^(\d+[.,]?\d*)\s*(mah|w|hz|mp|gb|tb|mm|%|giờ|phút|giây|năm|tháng|ngày|triệu|nghìn|ngàn|k|lần|inch|độ|°)$/i;
+const KY_THUAT = /^(mah|w|hz|mp|gb|tb|mm|inch|%|k)$/i;   // đơn vị thông số máy → thẻ số chạy lên (thời gian, số lần thì không, đỡ rối)
+const BO = /^(chỉ|lên|đến|tới|khoảng|là|có|với|đó|này|gồm|cùng|và|nên|thì|mà|rất|được|của)$/i, DEM = /^(cảm|giác|rất|là|thì|cũng|được|có|sẽ|đã|nhé|nha|khi|cho|chúng|ta|mình|bạn|nó|xong|lại|luôn|nữa|á|ạ)$/i;
+// nhãn thông số = cụm chữ ngay trước số ("thân máy mỏng chỉ 8,35mm" → THÂN MÁY MỎNG)
+const DAU_CUM = /^(thân|viền|camera|pin|tần|hệ|ống|chip|bộ|dung|độ|sạc|cảm)$/i;   // chữ mở đầu cụm danh từ: lấy tới đây thì dừng
+function nhanSo(ws, j) { const tr = []; for (let i = j - 1; i >= 0; i--) { const x = sach(ws[i].chu); if (/^\d/.test(x)) break; if (BO.test(x)) { if (tr.length) break; continue; } if ([x, ...tr].join(' ').length > 26) break; tr.unshift(x); if (DAU_CUM.test(x)) break; } return tr.join(' ').toUpperCase(); }
+const DV_CHUAN = { hz: 'Hz', mah: 'mAh', mp: 'MP', gb: 'GB', tb: 'TB', mm: 'mm', w: 'W', inch: ' inch', k: 'K', '%': '%' };
+// lợi ích = cụm sau "nên / giúp / để" (FABE: thông số kèm lợi ích) — "…nên cầm nắm rất là gọn" → CẦM NẮM GỌN
+function loiIch(chu, w) {
+  const i0 = chu.indexOf(w); if (i0 < 0) return '';
+  let j = chu.slice(i0 + 1, i0 + 16).findIndex(x => /^(nên|giúp|để)[,.]?$/i.test(sach(x.chu)));
+  if (j < 0) {   // không có "nên/giúp/để": lấy cụm ngay sau số nếu là lợi ích ("6000mAh dùng cả ngày")
+    if (/[.?!]$/.test(w.chu)) return ''; const ra = [];
+    for (let i = i0 + 1; i < chu.length && ra.length < 4; i++) { const x = sach(chu[i].chu); if (!ra.length && !/^(dùng|chụp|xem|chơi|cầm|sạc|lướt|giữ|chạy|mở|quay|nghe|đọc|zoom|rất|siêu|cực|đầy|mượt)$/i.test(x)) return ''; if (!DEM.test(x)) ra.push(x); if (/[.?!,]$/.test(chu[i].chu)) break; }
+    return ra.join(' ').toUpperCase();
+  }
+  j += i0 + 2;
+  const vanj = chu.slice(j, j + 12).findIndex(x => /^vẫn$/i.test(sach(x.chu))); if (vanj >= 0) { j += vanj + 1; const kq = []; for (let i = j; i < chu.length && kq.length < 3; i++) { const x = sach(chu[i].chu); if (/^(và|mà|nhưng|đứng|vẫn|khi)$/i.test(x) && kq.length) break; if (!DEM.test(x)) kq.push(x); if (/[.?!,]$/.test(chu[i].chu)) break; } return kq.join(' ').toUpperCase(); }
+  const ra = []; for (let i = j; i < chu.length && i < j + 14 && ra.length < 6; i++) { const x = sach(chu[i].chu); if (/^(và|mà|nhưng|hoặc|cộng)$/i.test(x) && ra.length && !(x === 'mà' && /^mượt$/i.test(ra.at(-1)))) break; if (!DEM.test(x)) ra.push(x); if (/[.?!]$/.test(chu[i].chu) && ra.length >= 2) break; }
+  return ra.slice(-4).join(' ').toUpperCase();
+}
 const SO = /^\d+[.,]?\d*$/;
 
 const sach = s => s.replace(/[?!:;"“”']/g, '').replace(/[,.](?=\s|$)/g, '');   // giữ dấu thập phân/nghìn trong số (5,99 triệu · 2.287)
@@ -88,7 +108,8 @@ export function daoDien(kh) {
     if (lietKe) {
       if (MUC.test(lc)) { soBuoc++; const sau = lc.replace(/[.,!?]+/g, ' ').split(/\s(?:đó )?(?:chính )?là\s/i)[1] || '', k = sau.match(TEN_MUC);
         const ten = (k ? k[0] : sau.split(/\s+/).slice(0, 2).join(' ')).toUpperCase();
-        hieu.push({ loai: 'buoc', t: c.t0, dai: Math.min(3.5, c.t1 - c.t0 + 0.2), so: soBuoc, ten, nhanSo: 'LÝ DO' }); return; }
+        hieu.push({ loai: 'so_lon', t: Math.max(0, c.t0 - 0.1), dai: 0.75, so: soBuoc });
+        hieu.push({ loai: 'buoc', t: c.t0 + 0.45, dai: Math.min(3.2, Math.max(2.2, c.t1 - c.t0)), so: soBuoc, ten, nhanSo: 'LÝ DO' }); }
     } else if (BUOC.test(lc) || (soBuoc > 0 && DONG_TU.test(lc))) {
       soBuoc++; const m = lc.match(DONG_TU); let ten = '';
       if (m) { const ws = sach(lc.slice(lc.search(DONG_TU) + m[0].length)).split(/\s+/), k = ws.findIndex((w, j) => j && /^(và|rồi|là|để|thì|nha|nhé|của|xong)$/i.test(w)); ten = ws.slice(0, Math.min(4, k > 0 ? k : 4)).join(' ').toUpperCase(); }
@@ -97,6 +118,7 @@ export function daoDien(kh) {
       return;
     }
     if (/là xong|xong rồi|vậy là xong/i.test(lc) && soBuoc) hieu.push({ loai: 'xong', t: c.t1 - 0.3, dai: 1.4 });
+    if (/^(và )?(trước đây|ngày xưa|hồi trước|lúc trước|máy cũ|đời cũ|hồi đó)/i.test(lc)) hieu.push({ loai: 'cu', t: c.t0, dai: Math.min(4, Math.max(1.5, c.t1 - c.t0 + 0.2)) });   // nhắc chuyện cũ → hình đen trắng, tối góc
     // 3) so sánh 2 bên → chia đôi
     const chiaTruoc = hieu.findLast(h => h.loai === 'chia_doi');
     if (/(một bên|bên này|so với|còn bên|bản cũ|bản mới)/i.test(lc) && (kh.doan || []).length > 1 && !(chiaTruoc && c.t0 - (chiaTruoc.t + chiaTruoc.dai) < 8)) hieu.push({ loai: 'chia_doi', t: c.t0, dai: Math.min(6, Math.max(3, c.t1 - c.t0)), ...(may.length > 1 ? { trai: may[0], phai: may[1] } : may.length ? { trai: mayTruoc && mayTruoc !== may[0] ? mayTruoc : 'TRƯỚC', phai: may[0] } : { trai: dsNhan.at(-2) || 'TRƯỚC', phai: dsNhan.at(-1) || 'SAU' }) });
@@ -107,8 +129,11 @@ export function daoDien(kh) {
       const s = sach(w.chu), s2 = c.ws[j + 1] ? sach(c.ws[j + 1].chu) : '';
       const ghep = SO.test(s) && DON_VI.test(`${s} ${s2}`) ? `${s} ${s2}` : DON_VI.test(s) ? s : null;
       if (!ghep) return;
-      const gia = /giá/i.test(c.ws.slice(Math.max(0, j - 3), j).map(x => x.chu).join(' ')) || /triệu|nghìn|ngàn|k$/i.test(ghep);
-      hieu.push({ loai: gia ? 'gia' : 'so', t: w.us, dai: 1.8, chu: ghep.replace(/\s+/g, /^[\d.,]+\s*(mah|w|hz|mp|gb|tb|%|k|°)$/i.test(ghep) ? '' : ' ').toUpperCase() });
+      const gia = /giá/i.test(c.ws.slice(Math.max(0, j - 3), j).map(x => x.chu).join(' ')) || /triệu|nghìn|ngàn/i.test(ghep), dv = (ghep.match(DON_VI) || [])[2] || '';
+      const chu = ghep.replace(/\s+/g, /^[\d.,]+\s*(mah|w|hz|mp|gb|tb|mm|%|k|°)$/i.test(ghep) ? '' : ' ').toUpperCase().replace(/MM$/, 'mm');
+      if (gia) hieu.push({ loai: 'gia', t: w.us, dai: 1.8, chu });
+      else if (/^phút$/i.test(dv) && /(sạc|pin|đầy)/i.test(c.chu)) hieu.push({ loai: 'dong_ho', t: w.us, dai: 2.8, phut: parseFloat(ghep.replace(',', '.')), nhan: /sạc/i.test(c.chu) ? 'SẠC' : '' });   // đồng hồ chạy khi nói thời gian sạc
+      else if (KY_THUAT.test(dv)) hieu.push({ loai: 'the_so', t: w.us, dai: 3, so: (ghep.match(DON_VI)[1] + (DV_CHUAN[dv.toLowerCase()] ?? dv)), nhan: nhanSo(c.ws, j), loi: loiIch(kh.chu, w) });
     });
     // 6) "đây là / nhìn nè / thấy không" → zoom nhấn
     if (/^(đây là|nhìn nè|nhìn này|thấy không|các bạn thấy)/i.test(lc)) hieu.push({ loai: 'zoom', t: c.t0, dai: 1.4 });
@@ -128,8 +153,21 @@ export function daoDien(kh) {
     if (w.us - tBieu > 3.2 && w.us > Math.max(3, hetHook)) for (const [re, ten] of BIEU) if (re.test(x)) { hieu.push({ loai: 'bieu', t: w.us, dai: 1.4, ten }); tBieu = w.us; break; }
     if (/^(nhất|cực|siêu|đỉnh)$/.test(x) && w.us - tNhan > 4 && w.us > 3) { hieu.push({ loai: 'zoom', t: Math.max(0, w.us - 0.05), dai: 0.8, k: 0.07 }); tNhan = w.us; }
   }
+  // 9) KHOANH ỐNG KÍNH khi nhắc camera · ĐƯỜNG TỐC ĐỘ + tách màu khi nhắc nhanh/mượt (như dựng tay)
+  let tVong = -9, tToc = -9;
+  for (const w of kh.chu || []) {
+    const x = sach(w.chu).toLowerCase();
+    if (/^(camera|ống|hasselblad|\d+mp|tele|lens)$/.test(x) && w.us - tVong > 3.5) { hieu.push({ loai: 'vong', t: w.us, dai: 2.8 }); tVong = w.us; }
+    if (/^(nhanh|mượt|\d+hz|lag|tốc|giật)$/.test(x) && w.us - tToc > 5 && w.us > 3) { hieu.push({ loai: 'toc_do', t: w.us, dai: 0.9 }); hieu.push({ loai: 'zoom', t: Math.max(0, w.us - 0.05), dai: 0.7, k: 0.08 }); tToc = w.us; }
+  }
+  // thẻ số hiện suốt cảnh của nó (≥ 2,7 giây) tới khi có thẻ số / mục kế tiếp; kèm lấp lánh
+  const the = hieu.filter(h => h.loai === 'the_so').sort((a, b) => a.t - b.t), moc = hieu.filter(h => h.loai === 'the_so' || h.loai === 'so_lon').map(h => h.t).sort((a, b) => a - b);
+  for (const h of the) { const sau = moc.find(x => x > h.t + 0.2); h.dai = Math.max(2.7, Math.min(4.5, (sau ?? h.t + 4.5) - h.t - 0.1)); hieu.push({ loai: 'hat', t: h.t + 0.25, dai: 1.1, kieu: 'sao', y: 470, r: 330 }); }
+  if (hieu.some(x => x.loai === 'hook')) hieu.push({ loai: 'hat', t: 0.15, dai: 1.3, kieu: 'phao', y: 240, r: 460, n: 26 });
+  { const CHU = ['nhan', 'buoc', 'the_so', 'so', 'gia', 'xong', 'cta'], ds = hieu.filter(h => CHU.includes(h.loai)).sort((a, b) => a.t - b.t);
+    for (let i = 0; i + 1 < ds.length; i++) if (ds[i + 1].t - ds[i].t < 1.0 && ds[i].loai === 'nhan') hieu.splice(hieu.indexOf(ds[i]), 1); }   // nhãn máy bị thẻ khác thay ngay → bỏ, khỏi chớp
   // 7) câu kêu gọi cuối → nút FOLLOW · BÌNH LUẬN
   const cuoi = cau.findLast(c => /(follow|theo dõi|bình luận|comment|chia sẻ|đăng ký)/i.test(c.chu));
-  if (cuoi && cuoi.t0 > 0.6 * (kh.tong || cuoi.t1)) hieu.push({ loai: 'cta', t: cuoi.t0, dai: Math.min(4, Math.max(2.5, (kh.tong || cuoi.t1) - cuoi.t0)) });
+  if (cuoi && cuoi.t0 > 0.6 * (kh.tong || cuoi.t1)) { hieu.push({ loai: 'cta', t: cuoi.t0, dai: Math.min(4, Math.max(2.5, (kh.tong || cuoi.t1) - cuoi.t0)) }); hieu.push({ loai: 'hat', t: cuoi.t0 + 0.3, dai: 1.6, kieu: 'tim', x: 760, y: 560, r: 160, n: 10 }); }
   return hieu;
 }

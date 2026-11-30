@@ -4,22 +4,10 @@ import { CHUAN } from './config.js';
 import * as E from './effects.js';
 import { datY } from './bocuc.js';
 const { W, H } = CHUAN, Y_TREN = CHUAN.an_toan.y_nhan, Y_DUOI = 1290;
-const KHE = { nhan: 'tren', buoc: 'tren', so: 'duoi', gia: 'duoi', xong: 'duoi', cta: 'duoi', bieu: 'bieu' };
 const XANH_LA = [60, 220, 120];
 
 // độ hiện: nảy vào 0.3s, mờ ra 0.25s cuối
 const vao = (u, dai) => ({ s: E.nay(u / 0.3), a: Math.min(1, Math.max(0, (dai - u) / 0.25)) });
-
-// chọn hiệu ứng đang chạy cho từng khe (cái bắt đầu sau cùng thắng)
-export function dangChay(hieu, t) {
-  const kq = { tren: null, duoi: null, chia: null, bieu: null };
-  for (const h of hieu) {
-    if (t < h.t || t >= h.t + h.dai) continue;
-    if (h.loai === 'chia_doi') { kq.chia = h; continue; }
-    const k = KHE[h.loai]; if (k && (!kq[k] || h.t >= kq[k].t)) kq[k] = h;
-  }
-  return kq;
-}
 
 let _tam = null;
 const tam = () => { if (!_tam) { _tam = document.createElement('canvas'); _tam.width = W; _tam.height = H; } return _tam; };
@@ -122,25 +110,137 @@ function bieu(ctx, h, u, Y = Y_DUOI) {
   ctx.restore();
 }
 
-// bọc: đặt ở tâm dọc Y, thu nhỏ S quanh tâm đó (bố cục né mặt quyết định Y, S)
-const boc = f => (ctx, h, u, Y, S = 1) => { ctx.save(); ctx.translate(W / 2, Y); ctx.scale(S, S); ctx.translate(-W / 2, -Y); try { f(ctx, h, u, Y); } finally { ctx.restore(); } };
-const VE = { nhan: boc(nhan), buoc: boc(buoc), so: boc(so), gia: boc(gia), xong: boc(xong), cta: boc(cta), bieu: boc(bieu) };
-// chỗ muốn đặt + chiều cao từng loại (để né mặt và để tự soát)
-export const CAO = { nhan: [Y_TREN, 100], buoc: [Y_TREN, 100], so: [Y_DUOI, 260], gia: [Y_DUOI, 280], xong: [Y_DUOI, 170], cta: [Y_DUOI, 180], bieu: [Y_DUOI, 170], chen: 200 };
-function ve1(ctx, h, t, mr) {
-  let [y, c] = CAO[h.loai], lech = 0; if (h.loai === 'cta' && h.cuaHang) { c = 330; lech = 75; }   // có dòng "GHÉ cửa hàng" phía trên
-  const p = datY(y - lech, c, mr); VE[h.loai](ctx, h, t - h.t, p.y + lech * p.s, p.s);
+// ===== HIỆU ỨNG KIỂU DỰNG TAY (chuyển từ bộ dựng code: K18 PRO, video camera X10, sổ tay CapCut) =====
+const lap = (a, b, k) => a + (b - a) * k;
+// THẺ THÔNG SỐ: nhãn (cái gì) · SỐ to vàng phát sáng chạy lên · lợi ích (FABE) — hiện suốt cảnh của nó
+function demSo(chu, k) {   // "200MP" chạy 0→200, "8,35MM" chạy 0,00→8,35
+  const m = chu.match(/^([\d.,]+)(.*)$/); if (!m) return chu;
+  const thap = (m[1].split(',')[1] || '').length, v = parseFloat(m[1].replace(/\./g, '').replace(',', '.')); if (!isFinite(v)) return chu;
+  return (v * k).toFixed(thap).replace('.', ',') + m[2];
 }
-// vẽ mọi hiệu ứng đang chạy ở giây t. anhChia: Map(h → canvas clip kia) cho chia đôi. mr: mặt trong khung (né mặt)
-export function veHieu(ctx, kh, t, anhChia, mr = null) {
+function theSo(ctx, h, u, Y) {
+  const a = vao(u, h.dai); if (a.s <= 0.01) return; const k = E.ease(u / 0.75), so = demSo(h.so, k);
+  ctx.save(); ctx.globalAlpha = a.a;
+  let y = Y - 150;
+  if (h.nhan) { const px = E.vuaChu(ctx, h.nhan, 'BVX', 44, 860); E.chu(ctx, h.nhan, 'BVX', px, W / 2, y, CHUAN.mau.trang, 4, a.s); }
+  y += 128; const px = E.vuaChu(ctx, h.so, 'Anton', 200, 880), nhip = 1 + 0.025 * Math.sin(u * 11);
+  E.chuGradient(ctx, so, 'Anton', px, W / 2, y, a.s * nhip, CHUAN.mau.trang, CHUAN.mau.vang, [255, 170, 60]);
+  ctx.font = E.font('Anton', px); const w = ctx.measureText(h.so).width * a.s; ctx.fillStyle = E.rgb(CHUAN.mau.vang); ctx.fillRect(W / 2 - w / 2, y + px * 0.56, w * E.ease((u - 0.25) / 0.5), 9);
+  if (h.loi) { const t = '→ ' + h.loi, pl = E.vuaChu(ctx, t, 'BVX', 42, 820), k2 = E.nay((u - 0.55) / 0.3); if (k2 > 0.01) E.chip(ctx, t, y + px * 0.56 + 70, CHUAN.mau.troi, pl, W / 2, k2); }
+  ctx.restore();
+}
+// THẺ KẾT Ô TÌM KIẾM tên kênh + nút follow (#17 sổ tay CapCut)
+function timKenh(ctx, h, u, Y) {
+  const a = vao(u, h.dai); if (a.s <= 0.01) return;
+  const ten = h.ten || '', n = Math.max(0, Math.min(ten.length, Math.floor((u - 0.25) / 0.05))), go = ten.slice(0, n) + (u % 0.6 < 0.3 && n < ten.length + 1 ? '|' : '');
+  ctx.save(); ctx.globalAlpha = a.a; ctx.translate(W / 2, Y - 40); ctx.scale(a.s, a.s);
+  const bw = 820, bh = 112; ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#8a8f99'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(-bw / 2 + 62, -6, 20, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-bw / 2 + 76, 9); ctx.lineTo(-bw / 2 + 92, 25); ctx.stroke();
+  ctx.font = E.font('BVX', 46); ctx.fillStyle = '#16181d'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(go, -bw / 2 + 112, 2);
+  ctx.fillStyle = E.rgb(CHUAN.mau.hong_follow); ctx.beginPath(); ctx.roundRect(bw / 2 - 190, -bh / 2 + 14, 172, bh - 28, (bh - 28) / 2); ctx.fill();
+  ctx.font = E.font('BVX', 34); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('Tìm kiếm', bw / 2 - 104, 2);
+  ctx.restore();
+  const k = E.nay((u - 0.5) / 0.3); if (k > 0.01) { ctx.save(); ctx.globalAlpha = a.a; E.chip(ctx, '+ FOLLOW', Y + 110, CHUAN.mau.hong_follow, 46, W / 2, k); ctx.restore(); }
+}
+// ĐỒNG HỒ BẤM GIỜ chạy tới số phút đã nói (sạc nhanh…) — học từ video top TikTok
+function dongHo(ctx, h, u, Y) {
+  const a = vao(u, h.dai); if (a.s <= 0.01) return; const k = E.ease((u - 0.2) / 1.4), r = 105, cy = Y - 20;
+  ctx.save(); ctx.globalAlpha = a.a; ctx.translate(W / 2 - 170, cy); ctx.scale(a.s, a.s);
+  ctx.fillStyle = 'rgba(14,16,22,.78)'; ctx.beginPath(); ctx.arc(0, 0, r + 18, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = E.rgb(CHUAN.mau.vang); ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(0, 0); const g = -Math.PI / 2 + Math.PI * 2 * ((k * 6) % 1); ctx.lineTo(Math.cos(g) * r * 0.72, Math.sin(g) * r * 0.72); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  const m = Math.floor(h.phut * k), sg = Math.floor((h.phut * k - m) * 60), chu = `${String(m).padStart(2, '0')}:${String(sg).padStart(2, '0')}`;
+  ctx.save(); ctx.globalAlpha = a.a; E.chuGradient(ctx, chu, 'Anton', 150, W / 2 + 150, cy - (h.nhan ? 20 : 0), a.s, CHUAN.mau.trang, CHUAN.mau.vang, [255, 170, 60]);
+  if (h.nhan) E.chu(ctx, `${h.nhan} ${String(h.phut).replace('.', ',')} PHÚT`, 'BVX', 40, W / 2 + 150, cy + 85, CHUAN.mau.trang, 4, a.s); ctx.restore();
+}
+// SỐ KHỔNG LỒ QUÉT NGANG giữa các mục (#14 chuyển phần bằng chữ khổng lồ)
+export function soLon(ctx, h, u) {
+  const k = u / h.dai; if (k < 0 || k > 1) return;
+  const x = lap(-W * 0.55, W * 1.55, E.ease(k * 1.15)), px = 980;
+  ctx.save(); ctx.font = E.font('Anton', px); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 3; i >= 0; i--) { ctx.globalAlpha = (i ? 0.12 : 0.42) * Math.sin(Math.PI * k); ctx.fillStyle = i ? E.rgb(CHUAN.mau.vang) : '#fff'; ctx.fillText(String(h.so), x - i * 70, H * 0.46); }
+  ctx.restore();
+}
+// ĐƯỜNG TỐC ĐỘ (manga) quanh khung — cho "nhanh, mượt, 144Hz, không giật lag"
+export function tocDo(ctx, h, u, f) {
+  const a = Math.min(1, u / 0.12, (h.dai - u) / 0.25); if (a <= 0) return;
+  let sd = (f * 9301 + 49297) % 233280; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  ctx.save(); ctx.globalAlpha = 0.8 * a; ctx.strokeStyle = '#fff'; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(255,255,255,.6)'; ctx.shadowBlur = 8;
+  for (let i = 0; i < 44; i++) {
+    const g = rnd() * Math.PI * 2, r0 = Math.hypot(W, H) * 0.55, r1 = r0 * lap(0.55, 0.8, rnd());
+    ctx.lineWidth = lap(3, 11, rnd()); ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(g) * r0, H * 0.48 + Math.sin(g) * r0); ctx.lineTo(W / 2 + Math.cos(g) * r1, H * 0.48 + Math.sin(g) * r1); ctx.stroke();
+  }
+  ctx.restore();
+}
+// HẠT: lấp lánh (khi khoanh / hiện số), tim bay (kêu gọi), pháo giấy (mở đầu)
+export function hat(ctx, h, u) {
+  const k = u / h.dai; if (k < 0 || k > 1) return;
+  let sd = Math.floor(h.t * 1000) % 233280 + 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const cx = h.x ?? W / 2, cy = h.y ?? H * 0.3, n = h.n || 14;
+  ctx.save();
+  for (let i = 0; i < n; i++) {
+    const g = rnd() * Math.PI * 2, d = lap(60, h.r || 300, rnd()), tre = rnd() * 0.35, kk = Math.max(0, Math.min(1, (k - tre) / (1 - tre)));
+    if (kk <= 0) continue; const s = Math.sin(Math.PI * kk), x = cx + Math.cos(g) * d * (0.6 + 0.4 * kk), y = cy + Math.sin(g) * d * (0.6 + 0.4 * kk) - (h.kieu === 'tim' ? 260 * kk : 0);
+    ctx.globalAlpha = s;
+    if (h.kieu === 'tim') { ctx.fillStyle = E.rgb(CHUAN.mau.hong_follow); const r = 16 + 10 * rnd(); ctx.beginPath(); ctx.moveTo(x, y + r * 0.9); ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.3, x, y - r * 0.45); ctx.bezierCurveTo(x + r * 0.6, y - r * 1.3, x + r * 1.6, y - r * 0.2, x, y + r * 0.9); ctx.fill(); }
+    else if (h.kieu === 'phao') { ctx.fillStyle = ['#ffc83d', '#fe2c55', '#25f4ee', '#ffffff'][i % 4]; ctx.save(); ctx.translate(x, y + 200 * kk * kk); ctx.rotate(g + kk * 6); ctx.fillRect(-9, -4, 18, 8); ctx.restore(); }
+    else { const r = (14 + 16 * rnd()) * s; ctx.fillStyle = i % 3 ? '#fff' : E.rgb(CHUAN.mau.vang); ctx.beginPath(); for (let j = 0; j < 8; j++) { const gg = j * Math.PI / 4, rr = j % 2 ? r * 0.25 : r; ctx.lineTo(x + Math.cos(gg) * rr, y + Math.sin(gg) * rr); } ctx.closePath(); ctx.fill(); }
+  }
+  ctx.restore();
+}
+// KHOANH ỐNG KÍNH: vòng sáng vẽ dần quanh từng ống + sóng lan (vẽ trong lớp hình, theo đúng phép zoom của cảnh)
+export function vongOng(ctx, ds, u) {
+  ctx.save();
+  ds.forEach(([x, y, r], i) => {
+    const k = E.ease((u - i * 0.18) / 0.45); if (k <= 0) return; const rr = r * 1.32;
+    ctx.shadowColor = 'rgba(255,200,61,.9)'; ctx.shadowBlur = 22; ctx.strokeStyle = E.rgb(CHUAN.mau.vang); ctx.lineWidth = Math.max(5, r * 0.12);
+    ctx.beginPath(); ctx.arc(x, y, rr, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+    const p = ((u - i * 0.18) * 1.3) % 1; if (u > 0.5) { ctx.shadowBlur = 0; ctx.strokeStyle = E.rgb(CHUAN.mau.vang, 0.7 * (1 - p)); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, rr * (1 + 0.6 * p), 0, Math.PI * 2); ctx.stroke(); }
+  });
+  ctx.restore();
+}
+
+// bọc: đặt ở tâm dọc Y, thu nhỏ S quanh tâm đó
+const boc = f => (ctx, h, u, Y, S = 1) => { ctx.save(); ctx.translate(W / 2, Y); ctx.scale(S, S); ctx.translate(-W / 2, -Y); try { f(ctx, h, u, Y); } finally { ctx.restore(); } };
+const VE = { nhan: boc(nhan), buoc: boc(buoc), so: boc(so), gia: boc(gia), xong: boc(xong), cta: boc(cta), bieu: boc(bieu), the_so: boc(theSo), tim_kenh: boc(timKenh), dong_ho: boc(dongHo) };
+// chiều cao từng nhóm chữ (để đặt vào dải trống, để tự soát)
+export const CAO = { nhan: [Y_TREN, 100], buoc: [Y_TREN, 100], so: [Y_TREN, 260], gia: [Y_TREN, 280], xong: [Y_TREN, 170], cta: [Y_TREN, 180], bieu: [Y_TREN, 170], the_so: [Y_TREN, 400], tim_kenh: [Y_TREN, 300], dong_ho: [Y_TREN, 300], chen: 200 };
+const CHU = new Set(['nhan', 'buoc', 'so', 'gia', 'xong', 'cta', 'bieu', 'the_so', 'tim_kenh', 'dong_ho']);
+// BỐ CỤC MỘT VÙNG: chữ chỉ nằm ở dải trống trên đầu (y ≥ 285 tới đỉnh tóc − 30); không có mặt thì dải 285…780
+export function dai(mr, the = false) {
+  if (the) return [230, 540];
+  if (!mr) return [285, 780];
+  return [285, Math.min(780, mr[1] - 0.5 * mr[3] - 30)];
+}
+// mỗi lúc ĐÚNG 1 nhóm chữ: nhóm bắt đầu sau cùng thắng (biểu tượng chỉ khi không có gì khác)
+export function nhomDangChay(hieu, t) {
+  let tot = null;
+  for (const h of hieu) { if (!CHU.has(h.loai) || t < h.t || t >= h.t + h.dai) continue; if (!tot || (tot.loai === 'bieu' && h.loai !== 'bieu') || (h.t >= tot.t && !(h.loai === 'bieu' && tot.loai !== 'bieu'))) tot = h; }
+  return tot;
+}
+export function dangChay(hieu, t) { const kq = { tren: nhomDangChay(hieu, t), duoi: null, chia: null, bieu: null }; for (const h of hieu) if (h.loai === 'chia_doi' && t >= h.t && t < h.t + h.dai) kq.chia = h; return kq; }
+function ve1(ctx, h, t, mr, the) {
+  const [y0, y1] = dai(mr, the), c = CAO[h.loai][1], cao = y1 - y0; if (cao < 110) return false;   // không còn chỗ trống: bỏ chữ (không đè mặt)
+  const s = Math.min(1, cao / c), y = y0 + (c * s) / 2 + (h.loai === 'the_so' ? 0 : 10);
+  VE[h.loai](ctx, h, t - h.t, y, s); return true;
+}
+// vẽ nhóm chữ đang chạy + trang trí (số khổng lồ, tốc độ, hạt). anhChia: Map(h → canvas clip kia). mr: mặt trong khung. the: đang ở bố cục thẻ
+export function veHieu(ctx, kh, t, anhChia, mr = null, the = false, f = 0) {
   if (!kh.hieu?.length) return;
-  const d = dangChay(kh.hieu, t), hookDangHien = kh.hook && t < (kh.hook.dai || 3);
-  if (d.chia) chiaDoi(ctx, d.chia, t - d.chia.t, anhChia?.get(d.chia));
-  const coChia = d.chia && anhChia?.get(d.chia);
-  if (d.tren && !hookDangHien && !coChia) ve1(ctx, d.tren, t, mr);
-  if (d.duoi && !hookDangHien && !(d.chia && d.duoi.loai === 'so')) ve1(ctx, d.duoi, t, coChia ? null : mr);
-  else if (d.bieu && !hookDangHien && !coChia) ve1(ctx, d.bieu, t, mr);   // biểu tượng nhấn: chỉ khi khe dưới trống
+  const hookDangHien = kh.hook && t < (kh.hook.dai || 3), chia = kh.hieu.find(h => h.loai === 'chia_doi' && t >= h.t && t < h.t + h.dai);
+  if (chia) chiaDoi(ctx, chia, t - chia.t, anhChia?.get(chia));
+  const coChia = chia && anhChia?.get(chia);
+  for (const h of kh.hieu) {
+    if (t < h.t || t >= h.t + h.dai) continue;
+    if (h.loai === 'toc_do') tocDo(ctx, h, t - h.t, f);
+    else if (h.loai === 'so_lon') soLon(ctx, h, t - h.t);
+  }
+  const g = nhomDangChay(kh.hieu, t), coChen = (kh.chen || []).some(c => t >= c.t && t < c.t + (c.dai || 2.5));   // chữ chèn đang hiện = nhóm chữ của lúc đó
+  if (g && !hookDangHien && !coChia && !coChen) ve1(ctx, g, t, mr, the);
+  for (const h of kh.hieu) if (h.loai === 'hat' && t >= h.t && t < h.t + h.dai) hat(ctx, h, t - h.t);
 }
 
 // tiếng đi kèm từng hiệu ứng
-export const TIENG = { bieu: ['pop', -24], nhan: ['pop', -20], buoc: ['tich', -18], so: ['ding', -20], gia: ['ding', -18], xong: ['tada', -20], cta: ['pop', -18], chia_doi: ['vut_zoom', -20] };
+export const TIENG = { bieu: ['pop', -24], nhan: ['pop', -20], buoc: ['tich', -18], so: ['ding', -20], the_so: ['ding', -18], gia: ['ding', -18], xong: ['tada', -20], cta: ['pop', -18], chia_doi: ['vut_zoom', -20], vong: ['chuong', -21], so_lon: ['vut_zoom', -17], toc_do: ['vut_zoom', -21], tim_kenh: ['pop', -19], dong_ho: ['tich', -18], cu: ['vut_zoom', -22] };

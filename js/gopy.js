@@ -10,6 +10,12 @@ const LUAT = [
   [/(giữ|không bỏ|đừng bỏ|đừng cắt|không cắt) (tiếng |chữ )?(ừm|ừ|à|ờ|tiếng đệm)/i, (g) => { g.giuDem = true; return 'Giữ tiếng ừm/à (không tự cắt)'; }],
   [/(bỏ|tắt|không|đừng) (cần )?(chèn|chen|xen) (cảnh|hình)/i, (g) => { g.khongChen = true; return 'Không chèn cảnh minh hoạ vào đoạn nói'; }],
   [/(bỏ|tắt|không|đừng) (cần )?(zoom cắt|đổi khung|nhảy khung)/i, (g) => { g.khongZoomCat = true; return 'Không zoom cắt giữa câu'; }],
+  [/(phụ đề|chữ) (cả |ở |trên )?(cảnh máy|cảnh minh hoạ|cảnh minh họa|mọi cảnh|toàn bộ)/i, (g) => { g.phuDeCanh = true; return 'Chạy phụ đề cả ở cảnh máy'; }],
+  [/(bỏ|tắt|không|đừng) (cần )?(ô tìm kiếm|thẻ kết|thẻ tìm kiếm)/i, (g) => { (g.boHieu ||= []).push('tim_kenh'); return 'Bỏ thẻ kết ô tìm kiếm'; }],
+  [/(bỏ|tắt|không|đừng) (cần )?(khoanh|vòng ống kính|khoanh ống kính)/i, (g) => { (g.boHieu ||= []).push('vong'); return 'Bỏ khoanh ống kính'; }],
+  [/(bỏ|tắt|không|đừng) (cần )?(thẻ số|thẻ thông số|thông số)/i, (g) => { (g.boHieu ||= []).push('the_so'); return 'Bỏ thẻ thông số'; }],
+  [/(bỏ|tắt|không|đừng) (cần )?(lấp lánh|hạt|pháo giấy|tim bay)/i, (g) => { (g.boHieu ||= []).push('hat'); return 'Bỏ hạt lấp lánh / pháo giấy'; }],
+  [/(bỏ|tắt|không|đừng) (cần )?(đường tốc độ|tách màu)/i, (g) => { (g.boHieu ||= []).push('toc_do'); return 'Bỏ đường tốc độ'; }],
   [/(bỏ|tắt|không|đừng) (cần )?(biểu tượng|icon)/i, (g) => { (g.boHieu ||= []).push('bieu'); return 'Bỏ biểu tượng tự động'; }],
   // hiệu ứng tự động (bộ đạo diễn)
   [/(bỏ|tắt|xoá|xóa) hiệu ứng (ở |lúc |tại )?(giây )?([\d:.,h']+)/i, (g, m) => { (g.boLuc ||= []).push(giay(m[4])); return `Bỏ hiệu ứng ở giây ${giay(m[4])}`; }],

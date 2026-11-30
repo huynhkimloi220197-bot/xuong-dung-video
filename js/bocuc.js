@@ -11,6 +11,7 @@ const ease = x => { x = Math.max(0, Math.min(1, x)); return 1 - (1 - x) ** 3; };
 export function bienHinh(kh, s, u) {
   let z = s.zoom || 1; const t = s.t0 + u;
   if (kh.moDau !== false && t < 0.5) z *= 1 + 0.1 * (1 - ease(t / 0.5));   // giây đầu: zoom lùi nhẹ, giật mắt người lướt
+  if (s.kb) z *= 1 + (s.kb === 'manh' ? 0.22 : 0.06) * Math.min(1, u / Math.max(0.5, s.dai));   // cảnh máy: đẩy vào chậm; ảnh: phóng vào xem chi tiết
   for (const zv of kh.zoomVao || []) if (t >= zv.t && t < zv.t + (zv.dai || 1.5)) z *= 1 + (zv.k ?? 0.18) * ease((t - zv.t) / 0.25);
   const m = s.nen === 'mo' ? null : matLuc(s.r.mat, s.a + u * s.toc);
   const cx = m ? Math.min(W * 0.75, Math.max(W * 0.25, m[0] + m[2] / 2)) : W / 2;

@@ -84,14 +84,16 @@ export function theHook(ctx, nho, lon, k = 1, box = CHUAN.an_toan.the_lon, lon2 
 // phụ đề: hiện cả cụm ≤5 chữ, chữ đã đọc sáng, từ khoá xanh trời, nền mờ vừa khít
 export function phuDe(ctx, cum, u, y = CHUAN.an_toan.y_phu_de) {
   if (!cum) return;
-  const px = 52, sp = 18; ctx.font = font('BVX', px);
-  const ws = cum.map(w => ctx.measureText(w.chu).width), tong = ws.reduce((a, b) => a + b, 0) + sp * (cum.length - 1);
+  let px = 52; const sp = 18; ctx.font = font('BVX', px);
+  let ws = cum.map(w => ctx.measureText(w.chu).width), tong = ws.reduce((a, b) => a + b, 0) + sp * (cum.length - 1);
+  if (tong > 640) { px = Math.max(36, px * 640 / tong); ctx.font = font('BVX', px); ws = cum.map(w => ctx.measureText(w.chu).width); tong = ws.reduce((a, b) => a + b, 0) + sp * (cum.length - 1); }   // 1 dòng ≤ 640px (khung FB/TikTok)
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.41)'; ctx.beginPath(); ctx.roundRect(W / 2 - tong / 2 - 30, y - 42, tong + 60, 86, 28); ctx.fill(); ctx.restore();
   let x = W / 2 - tong / 2;
   cum.forEach((w, i) => {
     const doc = u >= w.us - 0.06, sau = cum[i + 1], dang = doc && u < (sau ? sau.us - 0.06 : w.ue + 0.25);   // chữ đang nói: vàng, nảy nhẹ
     const k = dang ? 1.06 + 0.06 * Math.max(0, 1 - (u - w.us + 0.06) / 0.16) : 1;
-    chu(ctx, w.chu, 'BVX', px, x + ws[i] / 2, y, dang ? CHUAN.mau.vang : w.nhan ? CHUAN.mau.troi : CHUAN.mau.trang, doc ? 5 : 3, k, doc ? 1 : 0.45);
+    if (w.nhan && doc) { ctx.save(); ctx.fillStyle = rgb(CHUAN.mau.vang); ctx.beginPath(); ctx.roundRect(x - 8, y - px * 0.62, ws[i] + 16, px * 1.24, 12); ctx.fill(); ctx.restore(); chu(ctx, w.chu, 'BVX', px, x + ws[i] / 2, y, [20, 20, 20], 0, k, 1); }   // từ khoá: khối vàng
+    else chu(ctx, w.chu, 'BVX', px, x + ws[i] / 2, y, dang ? CHUAN.mau.vang : w.nhan ? CHUAN.mau.troi : CHUAN.mau.trang, doc ? 5 : 3, k, doc ? 1 : 0.45);
     x += ws[i] + sp;
   });
 }

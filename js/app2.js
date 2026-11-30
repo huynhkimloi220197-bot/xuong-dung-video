@@ -9,7 +9,7 @@ import { TEN_LOAI_VIDEO } from './daodien.js';
 import { ganGoiY, tinhDangChon, yTuongNay } from './goiy-ui.js';
 import { TINH, capCau } from './goiy.js';
 import { soiClip, soiVideo, TIEU_CHI_CLIP } from './soi.js';
-const PHIEN_BAN = '0.9.1';
+const PHIEN_BAN = '0.10.0';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -34,9 +34,12 @@ cdTag.onchange = () => { try { localStorage.setItem('xd_tag', cdTag.value.trim()
 const DIEN_THOAI = matchMedia('(max-width: 760px)').matches;
 // tên cửa hàng (cuối video khuyến mãi) + ý gõ cho video không nói
 const cdCuaHang = $('#cdCuaHang'); try { cdCuaHang.value = localStorage.getItem('xd_cuahang') || ''; } catch { }
-cdCuaHang.onchange = () => { try { localStorage.setItem('xd_cuahang', cdCuaHang.value.trim()); } catch { } gop.cuaHang = cdCuaHang.value.trim(); if (ban.length && !banDang) dung('Đổi tên cửa hàng', true); };
+cdCuaHang.onchange = () => { try { localStorage.setItem('xd_cuahang', cdCuaHang.value.trim()); } catch { } gop.cuaHang = cdCuaHang.value.trim(); gop.kenh = (typeof kenhNay === 'function' ? kenhNay() : gop.kenh); if (ban.length && !banDang) dung('Đổi tên cửa hàng', true); };
+const cdKenh = $('#cdKenh'); try { cdKenh.value = localStorage.getItem('xd_kenh') || ''; } catch { }
+const kenhNay = () => cdKenh.value.trim() || cdCuaHang.value.trim();
+cdKenh.onchange = () => { try { localStorage.setItem('xd_kenh', cdKenh.value.trim()); } catch { } gop.kenh = kenhNay(); if (ban.length && !banDang) dung('Đổi tên kênh', true); };
 $('#yChinh').onchange = () => { gop.y = $('#yChinh').value.split('\n').map(x => x.trim()).filter(Boolean); if (ban.length && !banDang) dung('Ý chính cho video không nói', true); };
-if (matchMedia('(pointer: coarse)').matches) $('.tha-chu').innerHTML = '<span class="bieu-tuong">📱</span><b>Chạm để chọn video</b><br><span class="nho">chọn nhiều clip một lần</span>';
+if (matchMedia('(pointer: coarse)').matches) $('.tha-chu').innerHTML = '<span class="bieu-tuong">📱</span><b>Chạm để chọn video</b><br><span class="nho">chọn nhiều clip, ảnh một lần</span>';
 // thanh 4 bước ở đầu trang
 function datBuoc(n) { document.querySelectorAll('#buocNav span').forEach(x => { const b = +x.dataset.b; x.classList.toggle('dang', b === n); x.classList.toggle('xong', b < n); }); }
 datBuoc(1);
@@ -65,7 +68,7 @@ $('#chonFile').onchange = e => { them([...e.target.files]); e.target.value = '';
 $('#nhac').onchange = async e => { const f = e.target.files[0]; if (!f) return; setTimeout(() => veNhac(), 0); $('#tenNhac').textContent = 'Đang đọc ' + f.name + '…'; nhac = await docAm(f); nhip = timNhip(nhac); $('#tenNhac').textContent = '🎵 ' + f.name + (nhip ? ` · ${nhip.bpm} BPM — cắt cảnh theo nhịp` : ''); };
 
 function them(ds) {
-  ds = ds.filter(f => /^(video|audio)\//.test(f.type) || /\.(mp4|mov|m4v|mp3|wav|m4a|aac)$/i.test(f.name)).sort(tuNhien);
+  ds = ds.filter(f => /^(video|audio|image)\//.test(f.type) || /\.(mp4|mov|m4v|mp3|wav|m4a|aac|jpe?g|png|webp)$/i.test(f.name)).sort(tuNhien);
   files.push(...ds); veDs(); if (files.length) datBuoc(2); phanTichHet();
 }
 function veDs() {
@@ -73,7 +76,7 @@ function veDs() {
   files.forEach((f, i) => {
     const r = kq.get(f), li = document.createElement('li');
     const lc = r ? soiClip(r) : [];
-    const vai = !r ? ['đang đọc…', ''] : r.laAm ? (r.coLoi ? ['giọng', 'giong'] : ['âm thanh', '']) : r.coLoi ? ['có nói', 'loi'] : ['cảnh', ''];
+    const vai = !r ? ['đang đọc…', ''] : r.anhTinh ? ['ảnh', ''] : r.laAm ? (r.coLoi ? ['giọng', 'giong'] : ['âm thanh', '']) : r.coLoi ? ['có nói', 'loi'] : ['cảnh', ''];
     if (r && !lc.length) { vai[0] = '✓ ' + vai[0]; vai[1] += ' ok'; }
     const anh = r?.anh ? `<img class="anh-nho" src="${r.anh}" alt="">` : `<span class="anh-nho bieu">${/^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac)$/i.test(f.name) ? '🎙' : '🎞'}</span>`;
     li.innerHTML = `${anh}<span class="ten">${i + 1}. ${f.name}${r?.dur ? ` · ${r.dur.toFixed(0)}s` : ''}</span><span class="vai ${vai[1]}">${vai[0]}</span>`;
@@ -420,7 +423,7 @@ function hienCap() { $('#capVan').value = capDs[capI] || ''; $('#capSo').textCon
 $('#capKhac').onclick = () => { if (capDs.length) { capI = (capI + 1) % capDs.length; hienCap(); } };
 $('#capChep').onclick = async () => { try { await navigator.clipboard.writeText($('#capVan').value); $('#capBao').textContent = '✓ Đã chép — mở TikTok dán vào ô mô tả'; } catch { $('#capVan').select(); document.execCommand('copy'); $('#capBao').textContent = '✓ Đã chép'; } };
 veThuocTinh(null);
-veMay(); gop.may = mayChon; gop.cuaHang = cdCuaHang.value.trim();
+veMay(); gop.may = mayChon; gop.cuaHang = cdCuaHang.value.trim(); gop.kenh = kenhNay();
 
 // ---------- GỢI Ý NỘI DUNG (PG khu vực Huế) ----------
 const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

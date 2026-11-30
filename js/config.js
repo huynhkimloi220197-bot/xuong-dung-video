@@ -12,7 +12,7 @@ export const CHUAN = {
   },
   font: { lon: 'Anton', chu: 'BVX' },
   // vùng an toàn TikTok: không đặt chữ dưới y=1560 (caption, nhạc) và mép phải x>950 vùng y 900–1500 (nút tim/bình luận)
-  an_toan: { y_nhan: 210, y_phu_de: 1500, the_lon: [150, 96, 930, 372], phai_max: 950 },
+  an_toan: { y_nhan: 210, y_phu_de: 1392, the_lon: [150, 96, 930, 372], phai_max: 950 },
   // lưới trang cá nhân cắt ảnh bìa 3:4 → chữ ảnh bìa nằm trong y 240..1680
   bia_34: [240, 1680],
   am: { giong_dbfs: -17, nhac_db: -20, lang_db: 24, lang_ms: 60, nen_lang_toi_da: 0.35, nen_lang_con: 0.22 },
