@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xưởng Dựng Video · OPPO KV Huế</title>
-<link rel="stylesheet" href="css/xuong.css?v=0.12.0">
+<link rel="stylesheet" href="css/xuong.css?v=0.13.0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0c11">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,6 +14,16 @@
   <div class="logo"><img src="icon-192.png" alt=""><div><b>XƯỞNG <span>DỰNG</span></b><small>OPPO · Huế · Quảng Trị · Quảng Bình</small></div></div>
   <button id="nutTk" class="nut-tk an" type="button"></button>
 </header>
+<div id="menuTk" class="menu-tk an">
+  <div class="mt-the">
+    <b id="mtTen"></b>
+    <button type="button" data-mt="tongquan" class="chi-ad">📋 Tổng quan xưởng</button>
+    <button type="button" data-mt="pg" class="chi-ad">👥 Danh sách PG</button>
+    <button type="button" data-mt="doimk">🔑 Đổi mật khẩu</button>
+    <button type="button" data-mt="thoat">🚪 Đăng xuất</button>
+    <button type="button" data-mt="dong" class="mt-dong">Đóng</button>
+  </div>
+</div>
 
 <main id="khung">
   <!-- ĐĂNG NHẬP -->
@@ -22,7 +32,7 @@
       <h1>Đăng nhập</h1>
       <p class="mo">Dùng mã nhân viên của bạn.</p>
       <form id="fDangNhap" autocomplete="on">
-        <label>Mã nhân viên<input id="ma" inputmode="numeric" autocomplete="username" placeholder="vd: 15070054" required></label>
+        <label>Mã nhân viên<input id="ma" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" placeholder="vd: 15070054" required></label>
         <label>Mật khẩu<span class="o-mk"><input id="mk" type="password" autocomplete="current-password" required><button type="button" class="hien-mk" data-cho="mk">Hiện</button></span></label>
         <button class="chinh" type="submit">Đăng nhập</button>
         <p id="loiDN" class="loi"></p>
@@ -31,10 +41,11 @@
     </div>
   </section>
 
-  <!-- ĐỔI MẬT KHẨU LẦN ĐẦU -->
+  <!-- ĐẶT / ĐỔI MẬT KHẨU -->
   <section id="mDoiMk" class="man an">
+    <button id="veTuDoiMk" class="quay-lai an" type="button">← Quay lại</button>
     <div class="the the-giua">
-      <h1>Đặt mật khẩu riêng</h1>
+      <h1 id="tdDoiMk">Đặt mật khẩu riêng</h1>
       <p class="mo" id="chaoDoi"></p>
       <form id="fDoiMk">
         <label>Mật khẩu mới (ít nhất 6 ký tự)<span class="o-mk"><input id="mk1" type="password" autocomplete="new-password" minlength="6" required><button type="button" class="hien-mk" data-cho="mk1">Hiện</button></span></label>
@@ -45,7 +56,7 @@
     </div>
   </section>
 
-  <!-- TRANG CHÍNH -->
+  <!-- TRANG CHÍNH PG -->
   <section id="mChinh" class="man an">
     <div class="the chao">
       <h2 id="chaoTen"></h2>
@@ -54,6 +65,31 @@
     </div>
     <div class="dau-muc"><h3>Video của tôi</h3><button id="lamMoi" class="phu" type="button">↻ Làm mới</button></div>
     <div id="dsVideo" class="ds-video"></div>
+  </section>
+
+  <!-- TỔNG QUAN (anh Lợi) -->
+  <section id="mAdmin" class="man an">
+    <div class="the chao">
+      <h2>📋 Tổng quan xưởng</h2>
+      <p class="mo" id="adTomTat"></p>
+      <div id="adLoc" class="chip-hang"></div>
+      <div id="adTinh" class="chip-hang mt8"></div>
+      <input id="adTim" type="search" placeholder="Tìm tên, mã PG hoặc tên video…">
+    </div>
+    <div class="dau-muc"><h3 id="adDem">Video</h3><span><button id="adPG" class="phu" type="button">👥 PG</button> <button id="adLamMoi" class="phu" type="button">↻</button></span></div>
+    <div id="adDs" class="ds-video"></div>
+  </section>
+
+  <!-- DANH SÁCH PG (anh Lợi) -->
+  <section id="mAdminPG" class="man an">
+    <button class="quay-lai" data-ve="admin" type="button">← Tổng quan</button>
+    <div class="the">
+      <h2>👥 Danh sách PG</h2>
+      <p class="mo" id="pgTomTat"></p>
+      <div id="pgTinh" class="chip-hang"></div>
+      <input id="pgTim" type="search" placeholder="Tìm tên hoặc mã…">
+    </div>
+    <div id="pgDs" class="ds-pg"></div>
   </section>
 
   <!-- GỬI VIDEO GỐC -->
@@ -76,27 +112,28 @@
 
   <!-- CHI TIẾT 1 VIDEO -->
   <section id="mXem" class="man an">
-    <button class="quay-lai" data-ve="chinh" type="button">← Video của tôi</button>
+    <button class="quay-lai" data-ve="chinh" type="button" id="veTuXem">← Video của tôi</button>
     <div class="the">
+      <p id="xPG" class="x-pg an"></p>
       <div class="xem-dau"><h2 id="xTieuDe"></h2><span id="xTrangThai" class="tt"></span></div>
       <p id="xMoTa" class="mo"></p>
       <div id="xBan" class="chip-hang an"></div>
       <div id="xPhat" class="phat an"></div>
       <div id="xNut" class="hang-nut an"><a id="xTai" class="nut chinh" target="_blank" rel="noopener">⬇ Tải video</a><button id="xChep" class="nut phu" type="button">📋 Chép caption</button></div>
       <p id="xCap" class="cap an"></p>
-      <details class="ghi-chu-goc"><summary>Ghi chú bạn đã gửi</summary><p id="xGhiChu"></p></details>
+      <details class="ghi-chu-goc"><summary>Ghi chú khi gửi</summary><p id="xGhiChu"></p></details>
     </div>
     <div class="the chat">
-      <h3>💬 Nhắn xưởng</h3>
+      <h3 id="tdChat">💬 Nhắn xưởng</h3>
       <div id="xChat" class="ds-chat"></div>
       <form id="fChat" class="o-chat"><textarea id="xNhan" rows="2" maxlength="1500" placeholder="Muốn sửa gì? vd: chữ mở đầu đổi thành GIÁ SỐC CUỐI TUẦN · bỏ cảnh bị mờ ở giây 8"></textarea><button class="chinh" type="submit">Gửi</button></form>
-      <p class="nho">Xưởng đọc tin và sửa theo đợt trong ngày (khoảng 11h · 16h · 21h).</p>
+      <p class="nho" id="xChuThich">Xưởng đọc tin và sửa theo đợt trong ngày (khoảng 11h · 16h · 21h).</p>
     </div>
   </section>
 </main>
 <p id="bao" class="bao an"></p>
-<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.12.0</span></footer>
-<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.12.0", "./js/may.js": "./js/may.js?v=0.12.0", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.12.0"}}</script>
-<script type="module" src="js/xuong.js?v=0.12.0"></script>
+<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.13.0</span></footer>
+<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.13.0", "./js/may.js": "./js/may.js?v=0.13.0", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.13.0"}}</script>
+<script type="module" src="js/xuong.js?v=0.13.0"></script>
 </body>
 </html>
