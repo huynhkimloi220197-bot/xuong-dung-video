@@ -14,7 +14,7 @@ const MAY = [
 const DON_VI = /^(\d+[.,]?\d*)\s*(mah|w|hz|mp|gb|tb|%|giờ|phút|giây|năm|tháng|ngày|triệu|nghìn|ngàn|k|lần|inch|độ|°)$/i;
 const SO = /^\d+[.,]?\d*$/;
 
-const sach = s => s.replace(/[,.?!:;"“”']/g, '');
+const sach = s => s.replace(/[?!:;"“”']/g, '').replace(/[,.](?=\s|$)/g, '');   // giữ dấu thập phân/nghìn trong số (5,99 triệu · 2.287)
 export function timMay(cau) {   // theo thứ tự xuất hiện trong câu, không trùng
   const out = [];
   for (const [re, f] of MAY) for (const m of cau.matchAll(new RegExp(re.source, 'gi'))) out.push([m.index, f(m)]);
@@ -38,6 +38,7 @@ export function tachCau(chu) {
 // ---- 7 công thức hook (học từ sheet 159 hook) — chọn theo câu nói đầu ----
 export function hook(cau0, may) {
   const c = cau0.chu, nho = may.slice(0, 2).join(' × ');
+  if (/(có gì mới|tính năng (gì )?mới|có gì hay|điểm gì mới)/i.test(c) && may.length) return may.length >= 2 ? { nho: `${may[0]} × ${may[1]}`, lon: 'CÓ GÌ MỚI?' } : { nho: '', lon: `${may[0]} CÓ GÌ MỚI?` };   // máy + "có gì mới" mạnh hơn đuôi câu hỏi
   const hoi = c.match(/([^,.!?]*)\?/);
   if (hoi) { const ws = sach(hoi[1]).trim().split(/\s+/); return { nho, lon: ws.slice(-4).join(' ').toUpperCase() + '?' }; }          // 1. câu hỏi → đuôi câu hỏi
   let m = c.match(/sau\s+(\d+|một|hai|ba)\s+(năm|tháng|tuần|ngày)/i); if (m) return { nho, lon: `SAU ${m[1].toUpperCase()} ${m[2].toUpperCase()}…` }; // 2. thời gian dùng thật

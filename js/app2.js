@@ -4,7 +4,7 @@ import { hieuGopY, MAU_CAU } from './gopy.js';
 import { docAm, db, timNhip } from './audio.js';
 import { datMoHinh, gomCum } from './nghe.js';
 import { BangDung, TEN_LOAI } from './timeline.js';
-const PHIEN_BAN = '0.4.0';
+const PHIEN_BAN = '0.5.0';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
