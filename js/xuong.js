@@ -6,7 +6,7 @@ import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.14.0';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.14.1';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -21,6 +21,9 @@ let phien = (() => { try { return JSON.parse(localStorage.getItem('xd_phien') ||
 let ds = [], dangXem = null, banChon = 0, mayChon = '', tepChon = [], dangGui = false, hen = null;
 let kichBan = null, adDs = [], adLoc = 'tat_ca', adTinh = '', xemAd = null, pgDs = [], pgTinh = '', doiMkTuMenu = false;
 const laAd = () => phien?.pham === 'admin';
+// link "Mở video này" trong thư báo của trạm: …/#xem=<mã PG>~<tên video> → tài khoản quản lý mở thẳng video đó (đăng nhập xong cũng mở)
+let moSau = (() => { const m = location.hash.match(/^#xem=(.+)$/); if (!m) return null; try { const v = decodeURIComponent(m[1]), i = v.indexOf('~'); return i > 0 ? { ma: v.slice(0, i), don: v.slice(i + 1) } : null; } catch { return null; } })();
+if (/^#xem=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
 
 // ---------- gọi trạm ----------
 async function goi(hanh, du = {}) {
@@ -94,7 +97,10 @@ $('#fDoiMk').onsubmit = async e => {
   catch (x) { $('#loiDoi').textContent = x.message; }
 };
 async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); ds = []; adDs = []; hien('DangNhap'); }
-function vaoTrong() { if (laAd()) return hien('Admin'); $('#chaoTen').textContent = `Chào ${phien.ten} 👋`; hien('Chinh'); }
+function vaoTrong() {
+  if (laAd()) { hien('Admin'); if (moSau) { const m = moSau; moSau = null; moXemAd(m.ma, m.don); } return; }
+  $('#chaoTen').textContent = `Chào ${phien.ten} 👋`; hien('Chinh');
+}
 
 // ---------- danh sách video của PG ----------
 async function taiDs(lang = false) {
