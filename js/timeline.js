@@ -1,11 +1,12 @@
 // BẢNG DỰNG (timeline): nhìn thấy dự án đang edit — cảnh, âm thanh, phụ đề, chữ & hiệu ứng — bấm để sửa, kéo để dời/đổi độ dài.
 import { SR } from './audio.js';
 
-export const TEN_LOAI = { hook: 'Thẻ mở đầu', nhan: 'Nhãn', buoc: 'Bước', so: 'Số phát sáng', gia: 'Thẻ giá', xong: 'Xong!', cta: 'Follow', chia_doi: 'Chia đôi', chen: 'Chữ chèn', zoom: 'Zoom', che: 'Che mờ' };
+export const TEN_LOAI = { hook: 'Thẻ mở đầu', nhan: 'Nhãn', buoc: 'Bước', so: 'Số phát sáng', gia: 'Thẻ giá', xong: 'Xong!', cta: 'Follow', chia_doi: 'Chia đôi', chen: 'Chữ chèn', zoom: 'Zoom', che: 'Che mờ', bieu: 'Biểu tượng' };
 const MAU = { hook: '#fe2c55', nhan: '#6ebeff', buoc: '#ffc83d', so: '#ff9f43', gia: '#ffd84d', xong: '#3ddc84', cta: '#ff5c8a', chia_doi: '#b38cff', chen: '#ffffff', zoom: '#9aa3b2', che: '#7d8597' };
 const HANG = [['canh', 'Cảnh'], ['am', 'Âm thanh'], ['phude', 'Phụ đề'], ['tren', 'Chữ trên'], ['duoi', 'Chữ dưới'], ['phu', 'Zoom · che']];
-const HANG_LOAI = { hook: 'tren', nhan: 'tren', buoc: 'tren', chia_doi: 'tren', chen: 'tren', so: 'duoi', gia: 'duoi', xong: 'duoi', cta: 'duoi', zoom: 'phu', che: 'phu' };
-const nhanCua = h => h.loai === 'hook' ? h.lon : h.loai === 'buoc' ? `B${h.so} ${h.ten || ''}` : h.loai === 'chia_doi' ? `${h.trai} | ${h.phai}` : h.loai === 'cta' ? 'FOLLOW' : h.loai === 'xong' ? 'XONG!' : h.loai === 'zoom' ? '🔍' : h.loai === 'che' ? 'mờ' : h.chu || '';
+const HANG_LOAI = { hook: 'tren', nhan: 'tren', buoc: 'tren', chia_doi: 'tren', chen: 'tren', so: 'duoi', gia: 'duoi', xong: 'duoi', cta: 'duoi', bieu: 'duoi', zoom: 'phu', che: 'phu' };
+const TEN_BIEU = { camera: '📷 Camera', pin: '🔋 Pin', man: '📱 Màn hình', den: '💡 Mẹo', sao: '✨ Đẹp', qua: '🎁 Quà', khien: '🛡 An toàn' };
+const nhanCua = h => h.loai === 'bieu' ? (TEN_BIEU[h.ten] || 'Biểu tượng') : h.loai === 'hook' ? h.lon : h.loai === 'buoc' ? `B${h.so} ${h.ten || ''}` : h.loai === 'chia_doi' ? `${h.trai} | ${h.phai}` : h.loai === 'cta' ? 'FOLLOW' : h.loai === 'xong' ? 'XONG!' : h.loai === 'zoom' ? '🔍' : h.loai === 'che' ? 'mờ' : h.chu || '';
 
 export class BangDung {
   constructor(goc, cb) {

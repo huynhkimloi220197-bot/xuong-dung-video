@@ -44,15 +44,15 @@ export const TEN_LOAI_VIDEO = { khuyenmai: 'Khuyến mãi cửa hàng', meo: 'M�
 // ---- 7 công thức hook (học từ sheet 159 hook) — lập danh sách theo câu nói đầu; "Dựng kiểu khác" đổi sang kiểu kế tiếp ----
 export function cacHook(cau0, may) {
   const c = cau0?.chu || '', nho = may.slice(0, 2).join(' × '), ds = [];
-  const them = h => { if (h && !ds.some(x => x.lon === h.lon)) ds.push(h); };
-  if (/(có gì mới|tính năng (gì )?mới|có gì hay|điểm gì mới)/i.test(c) && may.length) them(may.length >= 2 ? { nho: `${may[0]} × ${may[1]}`, lon: 'CÓ GÌ MỚI?' } : { nho: '', lon: `${may[0]} CÓ GÌ MỚI?` });
-  const hoi = c.match(/([^,.!?]*)\?/); if (hoi) { const ws = sach(hoi[1]).trim().split(/\s+/); them({ nho, lon: ws.slice(-4).join(' ').toUpperCase() + '?' }); }   // 1. câu hỏi → đuôi câu hỏi
-  let m = c.match(/sau\s+(\d+|một|hai|ba)\s+(năm|tháng|tuần|ngày)/i); if (m) them({ nho, lon: `SAU ${m[1].toUpperCase()} ${m[2].toUpperCase()}…` });   // 2. thời gian dùng thật
-  m = c.match(/(đừng|sai lầm|cẩn thận|coi chừng)\s+([^,.!?]{0,24})/i); if (m) them({ nho, lon: `${m[1]} ${m[2]}`.trim().toUpperCase() + '!' });   // 3. cảnh báo
-  m = c.match(/(\d+[.,]?\d*)\s*(mah|w|hz|mp|gb|triệu|giờ|%)/i); if (m) them({ nho, lon: `${m[1]}${m[2].toUpperCase()}` });   // 4. con số gây sốc
-  if (/(so sánh|vs|hay là|hơn)/i.test(c) && may.length >= 2) them({ nho: '', lon: `${may[0]} VS ${may[1]}` });   // 5. đối đầu
-  if (/(mẹo|bí kíp|cách để|thủ thuật|hướng dẫn|cách (bật|tắt|làm|chụp|quay))/i.test(c)) them({ nho, lon: 'MẸO HAY ÍT AI BIẾT' });   // 6. mẹo
-  if (KM.test(c)) them({ nho: may[0] || '', lon: 'ƯU ĐÃI HÔM NAY' });   // 6b. khuyến mãi (không phóng đại)
+  const them = (h, d = 1) => { if (h && !ds.some(x => x.lon === h.lon)) ds.push({ ...h, d }); };
+  if (/(có gì mới|tính năng (gì )?mới|có gì hay|điểm gì mới)/i.test(c) && may.length) them(may.length >= 2 ? { nho: `${may[0]} × ${may[1]}`, lon: 'CÓ GÌ MỚI?' } : { nho: '', lon: `${may[0]} CÓ GÌ MỚI?` }, 5.5);
+  const hoi = c.match(/([^,.!?]*)\?/); if (hoi) { const ws = sach(hoi[1]).trim().replace(/^(và |thế |vậy )?((các )?bạn (có )?(biết|nghĩ|thấy)( là)?|có (ai|bao giờ)( bạn)?( biết)?|bạn đã bao giờ)\s+/i, '').split(/\s+/).filter(w => !(nho && /^(oppo|find|x\d+\w*|reno\d*\w*|pro|ultra|plus)$/i.test(w))); them({ nho, lon: (ws.length <= 6 ? ws : ws.slice(-5)).join(' ').toUpperCase() + '?' }, 5); }   // 1. câu hỏi (bỏ "bạn có biết")   // 1. câu hỏi → đuôi câu hỏi
+  let m = c.match(/sau\s+(\d+|một|hai|ba)\s+(năm|tháng|tuần|ngày)/i); if (m) them({ nho, lon: `SAU ${m[1].toUpperCase()} ${m[2].toUpperCase()}…` }, 4);   // 2. thời gian dùng thật
+  m = c.match(/(đừng|sai lầm|cẩn thận|coi chừng)\s+([^,.!?]{0,24})/i); if (m) them({ nho, lon: `${m[1]} ${m[2]}`.trim().toUpperCase() + '!' }, 5);   // 3. cảnh báo
+  m = c.match(/(\d+[.,]?\d*)\s*(mah|w|hz|mp|gb|triệu|giờ|%)/i); if (m) them({ nho, lon: `${m[1]}${m[2].toUpperCase()}` }, 4);   // 4. con số gây sốc
+  if (/(so sánh|vs|hay là|hơn)/i.test(c) && may.length >= 2) them({ nho: '', lon: `${may[0]} VS ${may[1]}` }, 3);   // 5. đối đầu
+  if (/(mẹo|bí kíp|cách để|thủ thuật|hướng dẫn|cách (bật|tắt|làm|chụp|quay))/i.test(c)) them({ nho, lon: 'MẸO HAY ÍT AI BIẾT' }, 3);   // 6. mẹo
+  if (KM.test(c)) them({ nho: may[0] || '', lon: 'ƯU ĐÃI HÔM NAY' }, 3);   // 6b. khuyến mãi (không phóng đại)
   if (may.length) { them({ nho: '', lon: `${may[0]} CÓ GÌ HAY?` }); them({ nho: may[0], lon: 'CÓ ĐÁNG MUA KHÔNG?' }); }   // 7. theo máy
   return ds;
 }
@@ -68,8 +68,12 @@ export function daoDien(kh) {
   // 1) thẻ hook ở giây 0 (= ảnh bìa)
   const mayChon = kh.may ? [kh.may.toUpperCase()] : [];
   // câu lấy hook: câu đầu không phải lời kêu gọi (follow/bình luận…) trong 3 câu đầu
-  const CTA = /(follow|theo dõi|bình luận|comment|chia sẻ|đăng ký|cùng với mình nhé|ủng hộ)/i, cauH = cau.slice(0, 3).find(c => !CTA.test(c.chu)) || cau[0];
-  const ds = cacHook(cauH, timMay(cauH.chu).length ? timMay(cauH.chu) : mayAll.length ? mayAll : mayChon), h = ds.length ? ds[(kh.bien || 0) % ds.length] : null;
+  const CTA = /(follow|theo dõi|bình luận|comment|chia sẻ|đăng ký|cùng với mình nhé|ủng hộ)/i;
+  const mayCua = c => timMay(c.chu).length ? timMay(c.chu) : mayAll.length ? mayAll : mayChon;
+  // chọn câu mở MẠNH nhất trong 8 câu đầu như dựng tay: câu hỏi/cảnh báo > con số/thời gian dùng > mẹo/khuyến mãi/so sánh > theo tên máy; ngang điểm lấy câu sớm hơn
+  let cauH = cau.slice(0, 3).find(c => !CTA.test(c.chu)) || cau[0], diemH = -1;
+  cau.slice(0, 8).forEach((c, i) => { if (CTA.test(c.chu)) return; const d = Math.max(0, ...cacHook(c, mayCua(c)).map(x => x.d)) - (i >= 3 ? 0.6 : 0); if (d > diemH) { diemH = d; cauH = c; } });
+  const ds = cacHook(cauH, mayCua(cauH)).sort((x, y) => y.d - x.d), h = ds.length ? ds[(kh.bien || 0) % ds.length] : null;
   if (h) hieu.push({ loai: 'hook', t: 0, dai: Math.max(2.5, Math.min(4, cau[0].t1 + 0.3)), nho: h.nho, lon: h.lon });
   let soBuoc = 0, nhanTruoc = '', mayTruoc = ''; const dsNhan = [];
   cau.forEach((c, i) => {
@@ -103,6 +107,14 @@ export function daoDien(kh) {
   });
   // máy PG đã chọn mà lời nói chưa nêu (hoặc bộ nghe nghe sai) → nhãn máy ở câu đầu sau hook
   if (kh.may && !hieu.some(x => x.loai === 'nhan' && x.chu.includes(kh.may.toUpperCase()))) { const c1 = cau[h ? 1 : 0]; if (c1) hieu.push({ loai: 'nhan', t: c1.t0, dai: Math.min(3.5, Math.max(2.5, c1.t1 - c1.t0)), chu: kh.may.toUpperCase() }); }
+  // 8) BIỂU TƯỢNG NHẤN theo từ khoá + zoom nhẹ ở từ mạnh (như hiệu ứng nhấn khi dựng tay)
+  const BIEU = [[/^(camera|chụp|selfie|ống)/, 'camera'], [/^(pin|sạc|\d+mah|\d+w)$/, 'pin'], [/^(màn|\d+hz)$/, 'man'], [/^(mẹo|thủ|bí)$/, 'den'], [/^(đẹp|xịn|sang|mượt|đỉnh|nét|mới)[,.?!]*$/, 'sao'], [/^(quà|tặng|ưu)$/, 'qua'], [/^(bảo|chống|bền|an)$/, 'khien']];
+  let tBieu = -9, tNhan = -9; const hetHook = (hieu.find(h => h.loai === 'hook')?.dai || 0) + 0.2;
+  for (const w of kh.chu || []) {
+    const x = sach(w.chu).toLowerCase();
+    if (w.us - tBieu > 3.2 && w.us > Math.max(3, hetHook)) for (const [re, ten] of BIEU) if (re.test(x)) { hieu.push({ loai: 'bieu', t: w.us, dai: 1.4, ten }); tBieu = w.us; break; }
+    if (/^(nhất|cực|siêu|đỉnh)$/.test(x) && w.us - tNhan > 4 && w.us > 3) { hieu.push({ loai: 'zoom', t: Math.max(0, w.us - 0.05), dai: 0.8, k: 0.07 }); tNhan = w.us; }
+  }
   // 7) câu kêu gọi cuối → nút FOLLOW · BÌNH LUẬN
   const cuoi = cau.findLast(c => /(follow|theo dõi|bình luận|comment|chia sẻ|đăng ký)/i.test(c.chu));
   if (cuoi && cuoi.t0 > 0.6 * (kh.tong || cuoi.t1)) hieu.push({ loai: 'cta', t: cuoi.t0, dai: Math.min(4, Math.max(2.5, (kh.tong || cuoi.t1) - cuoi.t0)) });

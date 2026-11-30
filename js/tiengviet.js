@@ -84,7 +84,7 @@ export function sua(text) {
   const goc = chinhTa(text.normalize('NFC')).trim().split(/\s+/).filter(Boolean), t = goc.map(L), out = [];
   const so = i => { if (/^\d+$/.test(t[i])) return { v: +t[i], n: 1, bac: 0, thap: null }; return docSo(t, i); };
   const soMay = i => {   // số ngay sau tên máy: "mới sáu" là "mười sáu" bị nghe nhầm; "mb" là "mười bảy"
-    if (t[i] === 'mb') return { v: 17, n: 1, bac: 0, thap: null };
+    if (/^mb\p{L}{0,3}$/u.test(t[i] || '')) return { v: 17, n: 1, bac: 0, thap: null };   // "mb", "mbật"… = "mười bảy" nghe dính
     if (t[i] === 'chính' || t[i] === 'chính.') return { v: 9, n: 1, bac: 0, thap: null };   // "chín" hay bị nghe thành "chính" ngay sau tên máy
     if (t[i] === 'mới' && t[i + 1] in SO && t[i + 1] !== 'không') { const tt = t.slice(); tt[i] = 'mười'; const r = /^\d+$/.test(tt[i]) ? null : docSo(tt, i); if (r) return r; }
     return so(i); };

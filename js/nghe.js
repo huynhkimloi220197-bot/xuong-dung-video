@@ -56,6 +56,63 @@ function raiChu(tok, a, b, co) {
   return tok.map(t => { const us = tim(tong * acc / S + 1e-6); acc += t.am; return { ...t, us, ue: Math.max(us + 0.06, tim(tong * acc / S)) }; });
 }
 
+// ---- MỐC THEO ÂM TIẾT: tiếng Việt mỗi chữ là 1 âm tiết, mỗi âm tiết có 1 đỉnh năng lượng ở nguyên âm.
+// Dò đỉnh trên dải giọng 300–2500 Hz (10ms/khung), xếp âm tiết vào đỉnh theo thứ tự (quy hoạch động, mốc rải đều làm gợi ý)
+// → chữ sáng, hiệu ứng, điểm cắt rơi đúng lúc nói hơn so với rải đều.
+const H10 = 160;   // 10ms @16k
+function biquad(x, b0, b1, b2, a1, a2) { const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; }
+function loc(x, f, cao) { const w = 2 * Math.PI * f / 16000, c = Math.cos(w), al = Math.sin(w) / (2 * 0.707), a0 = 1 + al, b = cao ? [(1 + c) / 2, -(1 + c), (1 + c) / 2] : [(1 - c) / 2, 1 - c, (1 - c) / 2]; return biquad(x, b[0] / a0, b[1] / a0, b[2] / a0, -2 * c / a0, (1 - al) / a0); }
+export function duongBao(x16) {   // dB mỗi 10ms (cửa sổ 20ms) của dải nguyên âm, làm mượt 30ms
+  const y = loc(loc(x16, 300, true), 2500, false), n = Math.floor(y.length / H10), e = new Float32Array(n), m = new Float32Array(n);
+  for (let k = 0; k < n; k++) { const i0 = Math.max(0, k * H10 - H10 / 2), i1 = Math.min(y.length, i0 + 2 * H10); let s = 0; for (let i = i0; i < i1; i++) s += y[i] * y[i]; e[k] = 10 * Math.log10(s / Math.max(1, i1 - i0) + 1e-12); }
+  for (let k = 0; k < n; k++) m[k] = (e[Math.max(0, k - 1)] + e[k] + e[Math.min(n - 1, k + 1)]) / 3;
+  return m;
+}
+function dinhAmTiet(e, k0, k1, san, co) {   // đỉnh: cao nhất trong ±50ms, nổi ≥ 2,5 dB so với chỗ trũng 2 bên, đang có tiếng
+  const out = [];
+  for (let k = Math.max(1, k0); k < Math.min(e.length - 1, k1); k++) {
+    if (e[k] < san || !co[k >> 1]) continue; let ok = true;
+    for (let d = -5; d <= 5 && ok; d++) { const v = e[k + d]; if (d && v !== undefined && (v > e[k] || (d > 0 && v === e[k]))) ok = false; }
+    if (!ok) continue;
+    let tr = e[k], ph = e[k]; for (let d = 1; d <= 15; d++) { if (k - d >= 0) tr = Math.min(tr, e[k - d]); if (k + d < e.length) ph = Math.min(ph, e[k + d]); }
+    if (e[k] - Math.max(tr, ph) >= _ts.nho) out.push(k * 0.01);
+  }
+  return out;
+}
+export const _ts = { w: 1, cs: 0.35, cp: 0.15, cap: 0.6, nho: 2, tron: 0.5, lang: 1 };   // chỉnh trên 466 chữ (so với faster-whisper): trung vị 160→120ms, p90 540→410ms
+function xepDinh(p, q) {   // p: mốc gợi ý từng âm tiết, q: đỉnh (giây) → mốc nhân âm tiết (giữ thứ tự)
+  const S = p.length, N = q.length; if (!S || !N) return p.slice();
+  const W = N + 1, D = new Float32Array((S + 1) * W), T = new Uint8Array((S + 1) * W);
+  for (let j = 0; j <= S; j++) for (let i = 0; i <= N; i++) {
+    if (!j && !i) continue; let b = Infinity, t = 0;
+    if (j && i) { const v = D[(j - 1) * W + i - 1] + _ts.w * Math.min(_ts.cap, Math.abs(p[j - 1] - q[i - 1])); if (v < b) { b = v; t = 1; } }
+    if (j) { const v = D[(j - 1) * W + i] + _ts.cs; if (v < b) { b = v; t = 2; } }   // âm tiết không có đỉnh riêng (nói lướt)
+    if (i) { const v = D[j * W + i - 1] + _ts.cp; if (v < b) { b = v; t = 3; } }       // đỉnh thừa (tiếng ồn, âm kéo dài)
+    D[j * W + i] = b; T[j * W + i] = t;
+  }
+  const m = new Array(S).fill(null); for (let j = S, i = N; j || i;) { const t = T[j * W + i]; if (t === 1) { m[j - 1] = q[i - 1]; j--; i--; } else if (t === 2) j--; else i--; }
+  for (let j = 0; j < S; j++) if (m[j] == null) {
+    let a = j - 1; while (a >= 0 && m[a] == null) a--; let b = j + 1; while (b < S && m[b] == null) b++;
+    m[j] = a >= 0 && b < S ? m[a] + (m[b] - m[a]) * (j - a) / (b - a) : a >= 0 ? Math.max(m[a] + 0.1 * (j - a), p[j]) : b < S ? Math.min(m[b] - 0.1 * (b - j), p[j]) : p[j];
+  }
+  return m;
+}
+export function canAmTiet(ws, e, san, co, a, b) {   // ws: chữ đã rải đều trong cửa sổ [a,b) (khung 20ms) → mốc theo âm tiết
+  if (!ws.length) return ws;
+  const p = []; for (const w of ws) { const n = Math.max(1, w.am || 1); for (let k = 0; k < n; k++) p.push(w.us + (k + 0.5) * (w.ue - w.us) / n); }
+  const q = dinhAmTiet(e, a * 2, b * 2, san, co), S = p.length, N = q.length;
+  if (N && _ts.tron) for (let j = 0; j < S; j++) { const r = q[Math.min(N - 1, Math.max(0, Math.round((j + 0.5) * N / S - 0.5)))]; p[j] = (1 - _ts.tron) * p[j] + _ts.tron * r; }   // gợi ý theo thứ tự đỉnh
+  const m = xepDinh(p, q), t0 = a * 0.02, t1 = b * 0.02;
+  if (_ts.lang) for (let j = 0; j < S; j++) { let k = Math.round(m[j] * 100); if (e[k] >= san) continue; let k2 = k; while (k2 < e.length && e[k2] < san && k2 - k < 60) k2++; if (k2 - k < 60 && k2 * 0.01 < t1) m[j] = k2 * 0.01 + 0.04; }   // âm tiết rơi vào chỗ lặng → dời tới chỗ tiếng kế tiếp
+  for (let j = 1; j < S; j++) if (m[j] < m[j - 1] + 0.03) m[j] = m[j - 1] + 0.03;
+  const lui = (tn, lim) => { let kn = Math.round(tn * 100), km = kn, v = e[kn] ?? 0; const kl = Math.max(Math.round(lim * 100) + 1, kn - 18); for (let k = kn - 1; k >= kl; k--) { if (e[k] < v) { v = e[k]; km = k; } if (e[k] < san) break; } return km * 0.01; };
+  const toi = (tn, lim) => { let kn = Math.round(tn * 100), km = kn, v = e[kn] ?? 0; const kl = Math.min(Math.round(lim * 100) - 1, kn + 22); for (let k = kn + 1; k <= kl; k++) { if (e[k] < v) { v = e[k]; km = k; } if (e[k] < san) break; } return km * 0.01; };
+  let j = 0; const out = ws.map(w => { const n = Math.max(1, w.am || 1), dau = m[j], cuoi = m[j + n - 1], sau = m[j + n] ?? t1; const us = Math.max(t0, lui(dau, j ? m[j - 1] : t0)); j += n; return { ...w, us, ue: Math.max(us + 0.06, toi(cuoi, sau)) }; });
+  for (let i = 0; i + 1 < out.length; i++) if (out[i].ue > out[i + 1].us - 0.01) out[i].ue = Math.max(out[i].us + 0.04, out[i + 1].us - 0.01);
+  return out;
+}
+export const _kiem = { raiChu: (...x) => raiChu(...x), chiaCua: (...x) => chiaCua(...x) };
+
 const RAC = /(subscribe|đăng ký kênh|ghiền mì gõ|like và share|bấm chuông)/i;   // câu bộ nghe hay tự bịa khi gặp nhạc/tiếng ồn
 const NHAN = /^(OPPO|Find X\d+.*|Reno\d+.*|ColorOS.*|A\d+.*|Hasselblad|SuperVOOC|AI|5G|camera|\d+[\d.,]*(%|mAh|W|Hz|MP|GB|TB|K)?|[\d.,]+ (triệu|tỷ))[,.?!]?$/;
 
@@ -72,10 +129,11 @@ export async function nghe(x, bao = () => {}, khoa = null) {
   let chu = kk ? await nhoLay(kk) : null;
   if (chu) bao('Đã nhớ phụ đề từ lần trước');
   else { chu = await goiNghe(cua.map(([a, b]) => ({ x: x16.slice(a * KH, b * KH) }))); if (kk) nhoGhi(kk, chu); }
-  let ws = [];
+  let ws = []; const e10 = duongBao(x16), xs = Array.from(e10).sort((p, q) => p - q), san = xs[Math.floor(0.1 * (xs.length - 1))] + 8;
   cua.forEach(([a, b], i) => {
     const txt = (chu[i] || '').trim(); if (!txt || RAC.test(txt)) return;
-    ws.push(...raiChu(sua(txt), a, b, co));
+    const deu = raiChu(sua(txt), a, b, co); let moc = deu; try { moc = canAmTiet(deu, e10, san, co, a, b); } catch (e) { console.warn('mốc âm tiết', e); }
+    ws.push(...moc);
   });
   // tách câu tại chỗ ngừng > 0,45s hoặc dấu câu → thêm dấu, viết hoa từng câu
   const out = []; let cau = [];

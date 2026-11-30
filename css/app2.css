@@ -242,3 +242,4 @@ header button { white-space: nowrap; }
 .soi-dong.loi { border-left-color: var(--hong); } .soi-dong span { display: block; font-family: 'BVX'; font-size: 13px; } .soi-dong small { color: var(--mo); font-size: 12.5px; line-height: 1.5; }
 .soi-nhom { margin: 10px 0 2px; font: 12px 'BVX'; color: var(--mo); text-transform: uppercase; letter-spacing: .5px; }
 .soi-dat { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; } .soi-dat span { font-size: 12px; color: #5fd38a; padding: 3px 9px; border-radius: 99px; background: rgba(95,211,138,.1); }
+.chip-nhac { display: inline-flex; margin: 0 4px; } .chip-nhac button { padding: 6px 12px; font-size: 13px; }

@@ -10,7 +10,8 @@ const ease = x => { x = Math.max(0, Math.min(1, x)); return 1 - (1 - x) ** 3; };
 // phép zoom của cảnh s ở giây u: phóng quanh MẶT (bám mặt), không có mặt thì quanh giữa khung
 export function bienHinh(kh, s, u) {
   let z = s.zoom || 1; const t = s.t0 + u;
-  for (const zv of kh.zoomVao || []) if (t >= zv.t && t < zv.t + 1.5) z *= 1 + 0.18 * ease((t - zv.t) / 0.25);
+  if (kh.moDau !== false && t < 0.5) z *= 1 + 0.1 * (1 - ease(t / 0.5));   // giây đầu: zoom lùi nhẹ, giật mắt người lướt
+  for (const zv of kh.zoomVao || []) if (t >= zv.t && t < zv.t + (zv.dai || 1.5)) z *= 1 + (zv.k ?? 0.18) * ease((t - zv.t) / 0.25);
   const m = s.nen === 'mo' ? null : matLuc(s.r.mat, s.a + u * s.toc);
   const cx = m ? Math.min(W * 0.75, Math.max(W * 0.25, m[0] + m[2] / 2)) : W / 2;
   const cy = m ? Math.min(H * 0.7, Math.max(H * 0.3, m[1] + m[3] / 2)) : H * 0.45;

@@ -5,6 +5,12 @@ const giay = s => { const m = String(s).match(/(\d+)[:h'](\d+)/); return m ? +m[
 const MAU = { vàng: [255, 200, 61], đỏ: [254, 44, 85], xanh: [110, 190, 255], 'xanh lá': [60, 220, 120], trắng: [255, 255, 255], hồng: [255, 90, 220], cam: [255, 140, 40] };
 
 const LUAT = [
+  // dựng tự động: câu nói lại, cảnh chèn, biểu tượng
+  [/(giữ|không bỏ|đừng bỏ|để) (lại )?(cả )?(các )?(câu|đoạn) (lặp|nói lại|trùng)/i, (g) => { g.giuLap = true; return 'Giữ cả các câu nói lại (không tự bỏ câu lặp)'; }],
+  [/(giữ|không bỏ|đừng bỏ|đừng cắt|không cắt) (tiếng |chữ )?(ừm|ừ|à|ờ|tiếng đệm)/i, (g) => { g.giuDem = true; return 'Giữ tiếng ừm/à (không tự cắt)'; }],
+  [/(bỏ|tắt|không|đừng) (cần )?(chèn|chen|xen) (cảnh|hình)/i, (g) => { g.khongChen = true; return 'Không chèn cảnh minh hoạ vào đoạn nói'; }],
+  [/(bỏ|tắt|không|đừng) (cần )?(zoom cắt|đổi khung|nhảy khung)/i, (g) => { g.khongZoomCat = true; return 'Không zoom cắt giữa câu'; }],
+  [/(bỏ|tắt|không|đừng) (cần )?(biểu tượng|icon)/i, (g) => { (g.boHieu ||= []).push('bieu'); return 'Bỏ biểu tượng tự động'; }],
   // hiệu ứng tự động (bộ đạo diễn)
   [/(bỏ|tắt|xoá|xóa) hiệu ứng (ở |lúc |tại )?(giây )?([\d:.,h']+)/i, (g, m) => { (g.boLuc ||= []).push(giay(m[4])); return `Bỏ hiệu ứng ở giây ${giay(m[4])}`; }],
   [/(bật|thêm|mở) (lại )?hiệu ứng( tự động)?/i, (g) => { g.tatDaoDien = false; return 'Bật lại hiệu ứng tự động'; }],

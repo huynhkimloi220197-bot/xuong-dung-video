@@ -1,7 +1,7 @@
 // Xưởng Dựng Video — thả video thô, máy tự edit; nhìn thấy DỰ ÁN trên bảng dựng; sửa tay ngay (bấm/kéo) hoặc gõ góp ý; lịch sử bản.
 import { phanTich, lapKeHoach, xuat, anhBia, xemKhung, layAnhChia, boDoan, suaCum, tuSoat } from './tudong.js';
 import { hieuGopY, MAU_CAU } from './gopy.js';
-import { docAm, db, timNhip } from './audio.js';
+import { docAm, db, timNhip, taoNhac } from './audio.js';
 import { datMoHinh, gomCum, nghe } from './nghe.js';
 import { BangDung, TEN_LOAI } from './timeline.js';
 import { MAY } from './may.js';
@@ -9,7 +9,7 @@ import { TEN_LOAI_VIDEO } from './daodien.js';
 import { ganGoiY, tinhDangChon, yTuongNay } from './goiy-ui.js';
 import { TINH, capCau } from './goiy.js';
 import { soiClip, soiVideo, TIEU_CHI_CLIP } from './soi.js';
-const PHIEN_BAN = '0.7.0';
+const PHIEN_BAN = '0.8.0';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -62,7 +62,7 @@ const tha = $('#tha');
 ['dragleave', 'drop'].forEach(e => tha.addEventListener(e, ev => { ev.preventDefault(); tha.classList.remove('keo'); }));
 tha.addEventListener('drop', ev => them([...ev.dataTransfer.files]));
 $('#chonFile').onchange = e => { them([...e.target.files]); e.target.value = ''; };
-$('#nhac').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#tenNhac').textContent = 'Đang đọc ' + f.name + '…'; nhac = await docAm(f); nhip = timNhip(nhac); $('#tenNhac').textContent = '🎵 ' + f.name + (nhip ? ` · ${nhip.bpm} BPM — cắt cảnh theo nhịp` : ''); };
+$('#nhac').onchange = async e => { const f = e.target.files[0]; if (!f) return; setTimeout(() => veNhac(), 0); $('#tenNhac').textContent = 'Đang đọc ' + f.name + '…'; nhac = await docAm(f); nhip = timNhip(nhac); $('#tenNhac').textContent = '🎵 ' + f.name + (nhip ? ` · ${nhip.bpm} BPM — cắt cảnh theo nhịp` : ''); };
 
 function them(ds) {
   ds = ds.filter(f => /^(video|audio)\//.test(f.type) || /\.(mp4|mov|m4v|mp3|wav|m4a|aac)$/i.test(f.name)).sort(tuNhien);
@@ -129,10 +129,11 @@ async function dung(ghiChu, lapLai = false) {
   try {
     const ds = files.map(f => kq.get(f)).filter(Boolean); if (!ds.length) return;
     await document.fonts.load("40px 'Anton'"); await document.fonts.load("800 40px 'BVX'");
-    if (lapLai || !duAn) duAn = lapKeHoach(ds, { gop, nhip: nhac && gop.nhac !== 0 ? nhip : null });
+    const nh = await nhacSan(ds);   // nhạc của PG hoặc nhạc tự tạo (biết sẵn nhịp → cắt cảnh đúng phách)
+    if (lapLai || !duAn) duAn = lapKeHoach(ds, { gop, nhip: nh ? nh.nhip : null });
     duAn.mau = gop.mau || 1; duAn.coChu = gop.coChu ?? 1;
     const t0 = performance.now();
-    const blob = await xuat(duAn, { nhac: nhacDung(), cao: $('#cdCao').checked, bao: tienDo, huy });
+    const blob = await xuat(duAn, { nhac: nhacDung(nh), cao: $('#cdCao').checked, bao: tienDo, huy });
     ban.push({ so: ban.length + 1, ghiChu, gop: structuredClone(gop), kh: saoDu(duAn), blob, url: URL.createObjectURL(blob), luc: new Date() });
     xemBan(ban.length - 1, false); veSoat(duAn);
     tienDo(`Xong ${duAn.tong.toFixed(1)} giây video · dựng mất ${((performance.now() - t0) / 1000).toFixed(0)} giây`, 1);
@@ -145,7 +146,20 @@ async function dung(ghiChu, lapLai = false) {
 }
 $('#dung').onclick = () => { if (ban.length && gop.tay && !confirm('Dựng lại từ đầu sẽ bỏ hết phần sửa tay trên bảng dựng. Tiếp tục?')) return; delete gop.tay; hoanTac = []; dung(ban.length ? 'Dựng lại từ đầu' : 'Bản đầu tiên (máy tự edit)', true); };
 $('#nutDungLai').onclick = () => dung(($('#trangThai').textContent.match(/^Đã sửa: (.*?) — /) || [, 'Sửa tay'])[1]);
-function nhacDung() { if (!nhac || gop.nhac === 0) return null; const k = db((gop.nhacDb ?? -20) + 20); return k === 1 ? nhac : nhac.map(v => v * k); }
+function nhacDung(nh) { if (!nh || gop.nhac === 0) return null; const k = db((gop.nhacDb ?? -20) + 20); return k === 1 ? nh.x : nh.x.map(v => v * k); }
+// NHẠC NỀN: nhạc PG chọn > nhạc tự tạo (nhẹ nhàng / sôi động, không bản quyền) > không nhạc
+let kieuNhac = (() => { try { return localStorage.getItem('xd_nhac') || 'nhe'; } catch { return 'nhe'; } })(), _nhacTao = {};
+async function nhacSan(ds) {
+  if (gop.nhac === 0) return null;
+  if (nhac) return { x: nhac, nhip };
+  if (kieuNhac === 'khong') return null;
+  const giay = Math.ceil(ds.reduce((s, r) => s + (r.dur || 0), 0) + 4), k = `${kieuNhac}|${giay}`;
+  if (!_nhacTao[k]) { tienDo('Tạo nhạc nền…'); _nhacTao[k] = await taoNhac(giay, kieuNhac); }
+  return { x: _nhacTao[k].x, nhip: _nhacTao[k].nhip };
+}
+function veNhac() { document.querySelectorAll('[data-nhac]').forEach(b => b.classList.toggle('dang', !nhac && b.dataset.nhac === kieuNhac)); }
+document.querySelectorAll('[data-nhac]').forEach(b => b.onclick = () => { kieuNhac = b.dataset.nhac; try { localStorage.setItem('xd_nhac', kieuNhac); } catch { } nhac = null; nhip = null; $('#tenNhac').textContent = ''; veNhac(); if (ban.length && !banDang) dung(b.textContent.trim(), true); });
+veNhac();
 
 function xemBan(i, napDuAn = true) {
   dangXem = i; const b = ban[i]; xem.src = b.url; $('#trong').classList.add('an'); if (napDuAn) veSoat(b.kh);
@@ -337,7 +351,7 @@ else $('#noi').onclick = () => {
 const tai = (blob, ten) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ten; a.click(); };
 const tenGoc = () => (files[0]?.name || 'video').replace(/\.[^.]+$/, '');
 $('#taiMp4').onclick = () => { tai(ban[dangXem].blob, tenGoc() + '_DUNG.mp4'); if (DIEN_THOAI) tienDo('Đã lưu video vào máy (thư mục Tải xuống).'); };
-$('#taiNhe').onclick = async () => { tienDo('Đang xuất bản nhẹ…'); tai(await xuat(ban[dangXem].kh, { nhe: true, nhac: nhacDung(), bao: tienDo, huy }), tenGoc() + '_DANG.mp4'); };
+$('#taiNhe').onclick = async () => { tienDo('Đang xuất bản nhẹ…'); const ds = files.map(f => kq.get(f)).filter(Boolean); tai(await xuat(ban[dangXem].kh, { nhe: true, nhac: nhacDung(await nhacSan(ds)), bao: tienDo, huy }), tenGoc() + '_DANG.mp4'); };
 $('#taiKhongNhac').onclick = async () => { tienDo('Đang xuất bản không nhạc…'); tai(await xuat(ban[dangXem].kh, { khongNhac: true, bao: tienDo, huy }), tenGoc() + '_KHONG_NHAC.mp4'); };
 $('#taiBia').onclick = async () => { const b = ban[dangXem]; const hk = b.kh.hook; tai(await anhBia(b.kh, b.gop.biaT ?? 0.5, hk ? { nho: hk.nho, lon: hk.lon } : null), tenGoc() + '_ANH_BIA.jpg'); };
 

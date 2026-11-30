@@ -89,8 +89,9 @@ export function phuDe(ctx, cum, u, y = CHUAN.an_toan.y_phu_de) {
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.41)'; ctx.beginPath(); ctx.roundRect(W / 2 - tong / 2 - 30, y - 42, tong + 60, 86, 28); ctx.fill(); ctx.restore();
   let x = W / 2 - tong / 2;
   cum.forEach((w, i) => {
-    const doc = u >= w.us - 0.06;
-    chu(ctx, w.chu, 'BVX', px, x + ws[i] / 2, y, w.nhan ? CHUAN.mau.troi : CHUAN.mau.trang, doc ? 5 : 3, 1, doc ? 1 : 0.45);
+    const doc = u >= w.us - 0.06, sau = cum[i + 1], dang = doc && u < (sau ? sau.us - 0.06 : w.ue + 0.25);   // chữ đang nói: vàng, nảy nhẹ
+    const k = dang ? 1.06 + 0.06 * Math.max(0, 1 - (u - w.us + 0.06) / 0.16) : 1;
+    chu(ctx, w.chu, 'BVX', px, x + ws[i] / 2, y, dang ? CHUAN.mau.vang : w.nhan ? CHUAN.mau.troi : CHUAN.mau.trang, doc ? 5 : 3, k, doc ? 1 : 0.45);
     x += ws[i] + sp;
   });
 }

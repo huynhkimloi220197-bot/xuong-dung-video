@@ -4,7 +4,7 @@ import { CHUAN } from './config.js';
 import * as E from './effects.js';
 import { datY } from './bocuc.js';
 const { W, H } = CHUAN, Y_TREN = CHUAN.an_toan.y_nhan, Y_DUOI = 1290;
-const KHE = { nhan: 'tren', buoc: 'tren', so: 'duoi', gia: 'duoi', xong: 'duoi', cta: 'duoi' };
+const KHE = { nhan: 'tren', buoc: 'tren', so: 'duoi', gia: 'duoi', xong: 'duoi', cta: 'duoi', bieu: 'bieu' };
 const XANH_LA = [60, 220, 120];
 
 // độ hiện: nảy vào 0.3s, mờ ra 0.25s cuối
@@ -12,7 +12,7 @@ const vao = (u, dai) => ({ s: E.nay(u / 0.3), a: Math.min(1, Math.max(0, (dai - 
 
 // chọn hiệu ứng đang chạy cho từng khe (cái bắt đầu sau cùng thắng)
 export function dangChay(hieu, t) {
-  const kq = { tren: null, duoi: null, chia: null };
+  const kq = { tren: null, duoi: null, chia: null, bieu: null };
   for (const h of hieu) {
     if (t < h.t || t >= h.t + h.dai) continue;
     if (h.loai === 'chia_doi') { kq.chia = h; continue; }
@@ -103,11 +103,30 @@ function cta(ctx, h, u, Y = Y_DUOI) {
   if (h.cuaHang) { ctx.save(); ctx.globalAlpha = a.a; E.chip(ctx, 'GHÉ ' + h.cuaHang.toUpperCase(), Y - 150, CHUAN.mau.vang, 40, W / 2, a.s); ctx.restore(); }
 }
 
+// BIỂU TƯỢNG NHẤN: vòng kính + hình vẽ (camera, pin, màn hình, bóng đèn, lấp lánh, quà, khiên) — nảy vào, mờ ra
+const MAU_BIEU = { camera: [110, 190, 255], pin: [95, 211, 138], man: [110, 190, 255], den: [255, 200, 61], sao: [255, 200, 61], qua: [254, 44, 85], khien: [110, 190, 255] };
+function bieu(ctx, h, u, Y = Y_DUOI) {
+  const a = vao(u, h.dai); if (a.s <= 0.01) return; const m = MAU_BIEU[h.ten] || CHUAN.mau.vang, k = E.ease((u - 0.15) / 0.5);
+  ctx.save(); ctx.globalAlpha = a.a; ctx.translate(W / 2, Y); ctx.scale(a.s, a.s);
+  ctx.shadowColor = E.rgb(m, 0.8); ctx.shadowBlur = 36; ctx.fillStyle = 'rgba(14,16,22,0.72)'; ctx.beginPath(); ctx.arc(0, 0, 78, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.lineWidth = 5; ctx.strokeStyle = E.rgb(m); ctx.beginPath(); ctx.arc(0, 0, 78, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const v = h.ten;
+  if (v === 'camera') { ctx.beginPath(); ctx.roundRect(-40, -24, 80, 54, 12); ctx.fill(); ctx.beginPath(); ctx.roundRect(-14, -35, 28, 14, 4); ctx.fill(); ctx.fillStyle = '#141820'; ctx.beginPath(); ctx.arc(0, 3, 18, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = E.rgb(m); ctx.beginPath(); ctx.arc(0, 3, 9, 0, Math.PI * 2); ctx.fill(); }
+  else if (v === 'pin') { ctx.beginPath(); ctx.roundRect(-38, -20, 68, 40, 8); ctx.stroke(); ctx.fillRect(32, -8, 8, 16); ctx.fillStyle = E.rgb(m); ctx.fillRect(-31, -13, 54 * (0.25 + 0.75 * k), 26); }
+  else if (v === 'man') { ctx.beginPath(); ctx.roundRect(-25, -42, 50, 84, 10); ctx.stroke(); const gr = ctx.createLinearGradient(0, -34, 0, 34); gr.addColorStop(0, E.rgb(m)); gr.addColorStop(1, E.rgb(CHUAN.mau.hong_follow)); ctx.fillStyle = gr; ctx.globalAlpha *= 0.4 + 0.6 * k; ctx.fillRect(-18, -34, 36, 66); }
+  else if (v === 'den') { ctx.fillStyle = E.rgb(m); ctx.beginPath(); ctx.arc(0, -10, 25, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-11, 16, 22, 7); ctx.fillRect(-9, 26, 18, 6); ctx.strokeStyle = E.rgb(m); ctx.lineWidth = 5; for (let i = 0; i < 5; i++) { const g = -Math.PI * (0.15 + 0.175 * i); ctx.beginPath(); ctx.moveTo(Math.cos(g) * 34, -10 + Math.sin(g) * 34); ctx.lineTo(Math.cos(g) * (34 + 10 * k), -10 + Math.sin(g) * (34 + 10 * k)); ctx.stroke(); } }
+  else if (v === 'sao') { const sao = (x, y, r, kk) => { ctx.beginPath(); for (let i = 0; i < 8; i++) { const g = i * Math.PI / 4, rr = i % 2 ? r * 0.28 : r * kk; ctx.lineTo(x + Math.cos(g) * rr, y + Math.sin(g) * rr); } ctx.closePath(); ctx.fill(); }; ctx.fillStyle = E.rgb(m); sao(-6, 4, 40, 1 + 0.1 * Math.sin(u * 14)); ctx.fillStyle = '#fff'; sao(30, -28, 16, 1 + 0.2 * Math.sin(u * 18 + 1)); }
+  else if (v === 'qua') { ctx.fillStyle = E.rgb(m); ctx.fillRect(-30, -6, 60, 40); ctx.fillRect(-35, -20, 70, 15); ctx.fillStyle = '#fff'; ctx.fillRect(-5, -20, 10, 54); ctx.beginPath(); ctx.ellipse(-12, -27, 12, 8, -0.5, 0, Math.PI * 2); ctx.ellipse(12, -27, 12, 8, 0.5, 0, Math.PI * 2); ctx.fill(); }
+  else if (v === 'khien') { ctx.fillStyle = E.rgb(m); ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(32, -28); ctx.quadraticCurveTo(32, 20, 0, 40); ctx.quadraticCurveTo(-32, 20, -32, -28); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-13, 0); ctx.lineTo(-3, 11); ctx.lineTo(15, -11); ctx.stroke(); }
+  ctx.restore();
+}
+
 // bọc: đặt ở tâm dọc Y, thu nhỏ S quanh tâm đó (bố cục né mặt quyết định Y, S)
 const boc = f => (ctx, h, u, Y, S = 1) => { ctx.save(); ctx.translate(W / 2, Y); ctx.scale(S, S); ctx.translate(-W / 2, -Y); try { f(ctx, h, u, Y); } finally { ctx.restore(); } };
-const VE = { nhan: boc(nhan), buoc: boc(buoc), so: boc(so), gia: boc(gia), xong: boc(xong), cta: boc(cta) };
+const VE = { nhan: boc(nhan), buoc: boc(buoc), so: boc(so), gia: boc(gia), xong: boc(xong), cta: boc(cta), bieu: boc(bieu) };
 // chỗ muốn đặt + chiều cao từng loại (để né mặt và để tự soát)
-export const CAO = { nhan: [Y_TREN, 100], buoc: [Y_TREN, 100], so: [Y_DUOI, 260], gia: [Y_DUOI, 280], xong: [Y_DUOI, 170], cta: [Y_DUOI, 180], chen: 200 };
+export const CAO = { nhan: [Y_TREN, 100], buoc: [Y_TREN, 100], so: [Y_DUOI, 260], gia: [Y_DUOI, 280], xong: [Y_DUOI, 170], cta: [Y_DUOI, 180], bieu: [Y_DUOI, 170], chen: 200 };
 function ve1(ctx, h, t, mr) {
   let [y, c] = CAO[h.loai], lech = 0; if (h.loai === 'cta' && h.cuaHang) { c = 330; lech = 75; }   // có dòng "GHÉ cửa hàng" phía trên
   const p = datY(y - lech, c, mr); VE[h.loai](ctx, h, t - h.t, p.y + lech * p.s, p.s);
@@ -120,7 +139,8 @@ export function veHieu(ctx, kh, t, anhChia, mr = null) {
   const coChia = d.chia && anhChia?.get(d.chia);
   if (d.tren && !hookDangHien && !coChia) ve1(ctx, d.tren, t, mr);
   if (d.duoi && !hookDangHien && !(d.chia && d.duoi.loai === 'so')) ve1(ctx, d.duoi, t, coChia ? null : mr);
+  else if (d.bieu && !hookDangHien && !coChia) ve1(ctx, d.bieu, t, mr);   // biểu tượng nhấn: chỉ khi khe dưới trống
 }
 
 // tiếng đi kèm từng hiệu ứng
-export const TIENG = { nhan: ['pop', -20], buoc: ['tich', -18], so: ['ding', -20], gia: ['ding', -18], xong: ['tada', -20], cta: ['pop', -18], chia_doi: ['vut_zoom', -20] };
+export const TIENG = { bieu: ['pop', -24], nhan: ['pop', -20], buoc: ['tich', -18], so: ['ding', -20], gia: ['ding', -18], xong: ['tada', -20], cta: ['pop', -18], chia_doi: ['vut_zoom', -20] };
