@@ -4,7 +4,7 @@ import { Input, BlobSource, ALL_FORMATS, CanvasSink, AudioBufferSink, Output, Mp
 import { CHUAN } from './config.js';
 import * as E from './effects.js';
 import { docAm, timGiu, ghep, canGiong, tronAm, sfx, db, SR, dbKhung } from './audio.js';
-import { timMay, cacHook } from './daodien.js';
+import { timMay, cacHook, loaiVideo } from './daodien.js';
 import { nghe, gomCum } from './nghe.js';
 import { daoDien } from './daodien.js';
 import { veHieu, TIENG, CAO } from './hieuung.js';
@@ -120,7 +120,7 @@ export function lapKeHoach(ds, cd) {
   let tong = t + 0.05;
   // góp ý: sửa chữ, bỏ đoạn, chữ chèn, hook
   for (const [a, b] of g.sua || []) for (const w of chu) if (w.chu.toLowerCase().replace(/[,.?!]/g, '') === a.toLowerCase()) w.chu = w.chu.replace(new RegExp(a, 'i'), b);
-  const kh = { doan, am, chu: cheSoDienThoai(chu.sort((a, b) => a.us - b.us)), cum: [], tong, may: g.may || null, bien: g.bien || 0, chen: g.chen || [], hook: g.hook || null, coChu: g.coChu ?? 1, nhac: g.nhac ?? 1, che: g.che || [], zoomVao: g.zoomVao || [] };
+  const kh = { doan, am, chu: cheSoDienThoai(chu.sort((a, b) => a.us - b.us)), cum: [], tong, may: g.may || null, bien: g.bien || 0, cuaHang: g.cuaHang || '', chen: g.chen || [], hook: g.hook || null, coChu: g.coChu ?? 1, nhac: g.nhac ?? 1, che: g.che || [], zoomVao: g.zoomVao || [] };
   // bỏ đoạn (theo giờ video): dời mọi thứ phía sau lên
   for (const [a, b] of (g.bo || []).slice().sort((x, y) => y[0] - x[0])) boDoan(kh, a, b);
   // BỘ ĐẠO DIỄN: đọc lời nói → tự đặt hook, nhãn máy, chia đôi, bước, số, giá, follow (góp ý có thể bỏ/thêm)
@@ -134,6 +134,21 @@ export function lapKeHoach(ds, cd) {
   kh.loi = kh.chu; if (g.phuDe === false) kh.chu = [];
   // clip không lời: lấy tên máy từ tên file làm thẻ mở đầu (vd "find x9 man hinh.mp4")
   kh.khongLoi = !kh.loi.length;
+  // VIDEO KHÔNG NÓI + PG gõ vài ý: dòng đầu = chữ mở đầu, các dòng sau rải đều thành thẻ chữ (đúng phách nếu có nhạc)
+  const yGo = (g.y || []).map(x => x.trim()).filter(Boolean).slice(0, 8);
+  if (kh.khongLoi && yGo.length && !g.tatDaoDien) {
+    let bd = 0.3;
+    if (!kh.hook && !('hook' in g)) { kh.hook = { nho: g.may ? g.may.toUpperCase() : '', lon: yGo.shift().toUpperCase(), dai: 2.5, tuDong: true }; bd = 2.6; }
+    const het = Math.max(bd + 1, kh.tong - (kh.tong >= 8 ? 2.8 : 0.2)), moi = yGo.length ? (het - bd) / yGo.length : 0;
+    const nh = cd.nhip, phach = x => nh?.nhip > 0.25 ? Math.max(bd, nh.pha + Math.round((x - nh.pha) / nh.nhip) * nh.nhip) : x;
+    yGo.forEach((d, i) => {
+      const t = phach(bd + i * moi), dai = Math.max(1.6, Math.min(3.2, moi - 0.15)), so = d.match(/(\d+[.,]?\d*)\s*(triệu|tr|k|nghìn|ngàn|đ|%)/i);
+      if (so && /%/.test(so[0]) && /giảm|off|sale/i.test(d)) kh.hieu.push({ loai: 'so', t, dai, chu: '-' + so[1] + '%' });
+      else if (so && /(giá|chỉ|còn)/i.test(d)) kh.hieu.push({ loai: 'gia', t, dai, chu: (so[1] + ' ' + so[2]).toUpperCase().replace(/\bTR\b/, 'TRIỆU') });
+      else kh.chen.push({ chu: d.toUpperCase(), t, dai });
+    });
+    kh.hieu.sort((a, b) => a.t - b.t);
+  }
   if (kh.khongLoi && !kh.hook && !('hook' in g) && !g.tatDaoDien) { let may = timMay(ds.map(r => r.ten.replace(/[_\-.]+/g, ' ')).join(' ')); if (!may.length && g.may) may = [g.may.toUpperCase()]; const cs = cacHook(null, may); if (cs.length) { const h = cs[(g.bien || 0) % cs.length]; kh.hook = { nho: h.nho || may[1] || '', lon: h.lon, dai: 2.5, tuDong: true }; } }
   // THAO TÁC TAY trên bảng dựng (ghi lại để dựng lại vẫn giữ): cắt đoạn, chữ/hiệu ứng, phụ đề sửa tay, chuyển cảnh
   const tay = g.tay;
@@ -146,6 +161,13 @@ export function lapKeHoach(ds, cd) {
     if ('hook' in tay) kh.hook = tay.hook ? { ...tay.hook } : null;
     for (const c of tay.cum || []) suaCum(kh, c);
     for (const [i, k] of Object.entries(tay.chuyen || {})) if (kh.doan[i]) kh.doan[i].chuyen = k || null;
+  }
+  // loại video + nút cuối (PG: luôn có FOLLOW; video khuyến mãi thêm "GHÉ <cửa hàng>")
+  kh.loai = loaiVideo([...kh.loi.map(w => w.chu), ...(g.y || [])].join(' '), kh.hieu.filter(h => h.loai === 'buoc').length);
+  if (!tay?.hieu && !g.tatDaoDien && !(g.boHieu || []).includes('cta')) {
+    let c = kh.hieu.find(h => h.loai === 'cta');
+    if (!c && kh.tong >= 8) { c = { loai: 'cta', t: kh.tong - 2.6, dai: 2.5 }; kh.hieu.push(c); }
+    if (c) c.cuaHang = kh.loai === 'khuyenmai' ? kh.cuaHang : '';
   }
   kh.cum = gomCum(kh.chu); return kh;
 }
@@ -187,7 +209,9 @@ function veNen(ctx, src, s, u, kh) {
   const m = s.r.mau || { sang: 1, tuong: 1, bao: 1 }, gm = kh.mau || 1;
   const { z, cx, cy } = bienHinh(kh, s, u);   // zoom quanh mặt (bám mặt), không có mặt thì quanh giữa khung
   ctx.save(); ctx.filter = `brightness(${m.sang * gm}) contrast(${m.tuong}) saturate(${m.bao})`;
-  ctx.setTransform(z, 0, 0, z, cx * (1 - z), cy * (1 - z)); ctx.drawImage(src, 0, 0, W, H); ctx.restore();
+  const t = s.t0 + u, nhan = (kh.hieu || []).find(h => (h.loai === 'gia' || h.loai === 'so') && t >= h.t && t < h.t + 0.25), lac = nhan ? 14 * (1 - (t - nhan.t) / 0.25) : 0;   // lắc nhẹ khi giá/số bật ra
+  const dx = lac * Math.sin(t * 90), dy = lac * 0.6 * Math.cos(t * 77);
+  ctx.setTransform(z, 0, 0, z, cx * (1 - z) + dx, cy * (1 - z) + dy); ctx.drawImage(src, -lac, -lac, W + 2 * lac, H + 2 * lac); ctx.restore();
 }
 function cumLuc(cum, t) { for (let i = 0; i < cum.length; i++) { const dau = cum[i][0].us - 0.08, cuoi = i + 1 < cum.length ? Math.min(cum[i + 1][0].us - 0.08, cum[i].at(-1).ue + 0.6) : cum[i].at(-1).ue + 0.5; if (t >= dau && t < cuoi) return cum[i]; } return null; }
 export function veKhung(ctx, kh, s, u, src, truocAnh, anhChia) {

@@ -130,3 +130,4 @@ button.chinh.xanh { background: #1f7aff; border-color: #1f7aff; }
 }
 
 .soat { margin-top: 8px; font-size: 13px; line-height: 1.6; }
+#khuY { margin: 8px 0; } #khuY summary { cursor: pointer; color: var(--troi); font-size: 14px; } #khuY textarea { margin-top: 6px; }

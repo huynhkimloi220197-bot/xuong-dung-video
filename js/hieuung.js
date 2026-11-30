@@ -100,6 +100,7 @@ function cta(ctx, h, u, Y = Y_DUOI) {
   E.chu(ctx, t1, 'BVX', px, x1 + w1 / 2, Y, CHUAN.mau.trang);
   ctx.restore();
   ctx.save(); ctx.globalAlpha = a.a; E.theKinh(ctx, [x2, y0, x2 + w2 * a.s, y0 + hh], hh / 2, 0.45); E.chu(ctx, t2, 'BVX', px, x2 + w2 / 2, Y, CHUAN.mau.trang, 0, a.s); ctx.restore();
+  if (h.cuaHang) { ctx.save(); ctx.globalAlpha = a.a; E.chip(ctx, 'GHÉ ' + h.cuaHang.toUpperCase(), Y - 150, CHUAN.mau.vang, 40, W / 2, a.s); ctx.restore(); }
 }
 
 // bọc: đặt ở tâm dọc Y, thu nhỏ S quanh tâm đó (bố cục né mặt quyết định Y, S)
@@ -107,7 +108,10 @@ const boc = f => (ctx, h, u, Y, S = 1) => { ctx.save(); ctx.translate(W / 2, Y);
 const VE = { nhan: boc(nhan), buoc: boc(buoc), so: boc(so), gia: boc(gia), xong: boc(xong), cta: boc(cta) };
 // chỗ muốn đặt + chiều cao từng loại (để né mặt và để tự soát)
 export const CAO = { nhan: [Y_TREN, 100], buoc: [Y_TREN, 100], so: [Y_DUOI, 260], gia: [Y_DUOI, 280], xong: [Y_DUOI, 170], cta: [Y_DUOI, 180], chen: 200 };
-function ve1(ctx, h, t, mr) { const [y, c] = CAO[h.loai], p = datY(y, c, mr); VE[h.loai](ctx, h, t - h.t, p.y, p.s); }
+function ve1(ctx, h, t, mr) {
+  let [y, c] = CAO[h.loai], lech = 0; if (h.loai === 'cta' && h.cuaHang) { c = 330; lech = 75; }   // có dòng "GHÉ cửa hàng" phía trên
+  const p = datY(y - lech, c, mr); VE[h.loai](ctx, h, t - h.t, p.y + lech * p.s, p.s);
+}
 // vẽ mọi hiệu ứng đang chạy ở giây t. anhChia: Map(h → canvas clip kia) cho chia đôi. mr: mặt trong khung (né mặt)
 export function veHieu(ctx, kh, t, anhChia, mr = null) {
   if (!kh.hieu?.length) return;

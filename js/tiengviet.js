@@ -49,7 +49,7 @@ function vietSo({ v, bac, thap }) {
   return v < 10000 ? String(v) : chamNghin(v);
 }
 
-const CHINH_TA = [[/hình nên/g, 'hình nền'], [/màn hình nên/g, 'màn hình nền'], [/tròn trượt/g, 'trơn trượt']];
+const CHINH_TA = [[/hình nên/g, 'hình nền'], [/màn hình nên/g, 'màn hình nền'], [/tròn trượt/g, 'trơn trượt'], [/(^|\s)(phô|phò|pho|pha|fo) ?(lâu|lô|lồ|lố|low)(?=\s|[.,!?]|$)/gi, '$1follow'], [/(^|\s)(com men|côm men|kom men)(?=\s|[.,!?]|$)/gi, '$1comment']];
 export const chinhTa = s => CHINH_TA.reduce((x, [a, b]) => x.replace(a, b), s);
 
 // --- tên máy, thuật ngữ (theo cách bộ nghe hay viết) ---
@@ -83,7 +83,8 @@ function khopDon(t, i) { for (const k of DON_KEYS) { const p = k.split(' '); if 
 export function sua(text) {
   const goc = chinhTa(text.normalize('NFC')).trim().split(/\s+/).filter(Boolean), t = goc.map(L), out = [];
   const so = i => { if (/^\d+$/.test(t[i])) return { v: +t[i], n: 1, bac: 0, thap: null }; return docSo(t, i); };
-  const soMay = i => {   // số ngay sau tên máy: "mới sáu" là "mười sáu" bị nghe nhầm
+  const soMay = i => {   // số ngay sau tên máy: "mới sáu" là "mười sáu" bị nghe nhầm; "mb" là "mười bảy"
+    if (t[i] === 'mb') return { v: 17, n: 1, bac: 0, thap: null };
     if (t[i] === 'mới' && t[i + 1] in SO && t[i + 1] !== 'không') { const tt = t.slice(); tt[i] = 'mười'; const r = /^\d+$/.test(tt[i]) ? null : docSo(tt, i); if (r) return r; }
     return so(i); };
   const duoi = (i, s) => { if (PRO.has(t[i])) return [s + ' Pro', 1]; if (t[i] === 'ultra' || ((t[i] === 'ấu' || t[i] === 'âu' || t[i] === 'an') && t[i + 1] === 'tra')) return [s + ' Ultra', t[i] === 'ultra' ? 1 : 2]; if (t[i] === 'plus' || t[i] === 'pờ-lớt') return [s + ' Plus', 1]; return [s, 0]; };
@@ -95,6 +96,7 @@ export function sua(text) {
     if (OA.has(t[i]) && OB.has(t[i + 1])) { ra('OPPO', 2); continue; }
     if (OA.has(t[i]) && OB2.has(t[i + 1]) && (FA.has(t[i + 2]) || RA.has(t[i + 2]) || CA.has(t[i + 2]) || C1.has(t[i + 2]) || t[i + 2] === 'a')) { ra('OPPO', 2); continue; }
     // Find X9 / Find X10 Pro / Find X9 Ultra
+    if ((t[i] === 'phai' || t[i] === 'fai') && !XA.has(t[i + 1])) { const sm = soMay(i + 1); if (sm && sm.v >= 2 && sm.v < 30 && !sm.bac) { const [ten, k] = duoi(i + 1 + sm.n, `Find X${sm.v}`); ra(ten, 1 + sm.n + k); continue; } }
     if (FA.has(t[i]) && (XA.has(t[i + 1]) || /^x\d+$/.test(t[i + 1]))) {
       let j = i + 1, n = null;
       if (/^x\d+$/.test(t[j])) { n = t[j].slice(1); j++; } else { j++; const s = soMay(j); if (s && s.v < 100) { n = String(s.v); j += s.n; } }
@@ -177,6 +179,7 @@ if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('tiengviet.js'
     ['ông bố của mình mua cho', 'Ông bố của mình mua cho.'],
     ['đây là sản phẩm radio mới sáu của mình đang sử dụng phiên bản caloet mới sáu hình nên cũng là núi này', 'Đây là sản phẩm Reno16 của mình đang sử dụng phiên bản ColorOS 16 hình nền cũng là núi này.'],
     ['tin mới sáu giờ sáng', 'Tin mới 6 giờ sáng.'],
+    ['bạn thấy tính năng này ở trên oppo phai chín và calo web mb thế nào hãy phô lâu kênh của mình', 'Bạn thấy tính năng này ở trên OPPO Find X9 và ColorOS 17 thế nào hãy follow kênh của mình?'],
   ];
   let ok = 0;
   for (const [vao, mong] of THU) {

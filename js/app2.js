@@ -2,10 +2,11 @@
 import { phanTich, lapKeHoach, xuat, anhBia, xemKhung, layAnhChia, boDoan, suaCum, tuSoat } from './tudong.js';
 import { hieuGopY, MAU_CAU } from './gopy.js';
 import { docAm, db, timNhip } from './audio.js';
-import { datMoHinh, gomCum } from './nghe.js';
+import { datMoHinh, gomCum, nghe } from './nghe.js';
 import { BangDung, TEN_LOAI } from './timeline.js';
 import { MAY } from './may.js';
-const PHIEN_BAN = '0.5.2';
+import { TEN_LOAI_VIDEO } from './daodien.js';
+const PHIEN_BAN = '0.5.3';
 const $ = s => document.querySelector(s);
 $('#ban').textContent = 'Phiên bản ' + PHIEN_BAN;
 
@@ -25,6 +26,10 @@ $('#taiLai').onclick = () => location.reload(); kiemBan(); setInterval(kiemBan, 
 const cdTag = $('#cdTag'); try { cdTag.value = localStorage.getItem('xd_tag') ?? '#oppo'; } catch { cdTag.value = '#oppo'; }
 cdTag.onchange = () => { try { localStorage.setItem('xd_tag', cdTag.value.trim()); } catch { } if (ban[dangXem]) veCaption(ban[dangXem].kh); };
 const DIEN_THOAI = matchMedia('(max-width: 760px)').matches;
+// tên cửa hàng (cuối video khuyến mãi) + ý gõ cho video không nói
+const cdCuaHang = $('#cdCuaHang'); try { cdCuaHang.value = localStorage.getItem('xd_cuahang') || ''; } catch { }
+cdCuaHang.onchange = () => { try { localStorage.setItem('xd_cuahang', cdCuaHang.value.trim()); } catch { } gop.cuaHang = cdCuaHang.value.trim(); if (ban.length && !banDang) dung('Đổi tên cửa hàng', true); };
+$('#yChinh').onchange = () => { gop.y = $('#yChinh').value.split('\n').map(x => x.trim()).filter(Boolean); if (ban.length && !banDang) dung('Ý chính cho video không nói', true); };
 if (matchMedia('(pointer: coarse)').matches) $('.tha-chu').innerHTML = '<b>📱 Chạm để chọn video</b><br><span class="nho">chọn nhiều video một lần · thêm được file ghi âm giọng · máy giữ đúng thứ tự</span>';
 
 // ---------- máy trong video: PG chạm 1 lần → nhãn máy, chữ mở đầu, hashtag ----------
@@ -297,7 +302,11 @@ $('#nutChiaSe').onclick = async () => {
     catch (e) { if (e.name !== 'AbortError') tienDo('Chưa chia sẻ được: ' + e.message); }
   } else { tai(b.blob, f.name); tienDo('Máy này chưa chia sẻ thẳng được nên đã lưu video. Mở TikTok, chọn video vừa lưu; caption đã chép sẵn.'); }
 };
-$('#nutKieuKhac').onclick = () => { if (banDang) return; gop.kieu = (gop.kieu || 0) + 1; gop.bien = (gop.bien || 0) + 1; delete gop.tay; hoanTac = []; dung('Dựng kiểu khác', true); };
+$('#nutKieuKhac').onclick = async () => {
+  if (banDang) return;
+  for (const r of kq.values()) if (r.loiNghe && r.am) { try { r.chu = await nghe(r.am, m => tienDo(m)); delete r.loiNghe; } catch (e) { r.loiNghe = e.message; } }   // lần trước mạng yếu → nghe lại
+  gop.kieu = (gop.kieu || 0) + 1; gop.bien = (gop.bien || 0) + 1; delete gop.tay; hoanTac = []; dung('Dựng kiểu khác', true);
+};
 $('#moBang').onclick = () => { document.body.classList.toggle('mo-bang'); if (document.body.classList.contains('mo-bang') && duAn) bang.ve(duAn); };
 // nói góp ý thay vì gõ (nhận giọng của Chrome — chỉ gửi câu nói, không gửi video)
 const NhanGiong = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -327,7 +336,11 @@ function veSoat(kh) {
   if (r.sdt) dong.push('<span class="loi">⚠ Lời nói có số điện thoại — đã che trên phụ đề. TikTok hạn chế video mời liên hệ ngoài nền tảng.</span>');
   if (r.lienHe.length) dong.push(`<span class="loi">⚠ Có lời mời liên hệ ngoài (${r.lienHe.join(', ')}) — TikTok dễ giảm hiển thị. Nên nói "ghé cửa hàng" thay vì mời nhắn ngoài.</span>`);
   if (!r.sdt && !r.lienHe.length) dong.push('<span class="ok">✓ Không lộ số điện thoại, không mời liên hệ ngoài TikTok</span>');
-  const el = $('#soat'); el.innerHTML = '<b>Tự soát:</b> ' + dong.join('<br>'); el.classList.remove('an');
+  const nhac = ['Trước khi bấm Đăng trên TikTok: có mục "Kiểm tra nội dung" thì bật lên.'];
+  if (kh.loai === 'khuyenmai') nhac.push('Video khuyến mãi: bật "Tiết lộ nội dung thương mại" → "Thương hiệu của bạn" để không bị giảm hiển thị hay gỡ.' + (kh.cuaHang ? '' : ' Đặt tên cửa hàng trong ⚙ Cài đặt để cuối video hiện "GHÉ …".'));
+  dong.push(`<span class="nho">${nhac.join('<br>')}</span>`);
+  if ([...kq.values()].some(x => x.loiNghe)) dong.push('<span class="loi">⚠ Chưa tải được bộ nghe lời nói (mạng yếu?) nên video chưa có phụ đề — có wifi thì bấm "Dựng kiểu khác" để thử lại.</span>');
+  const el = $('#soat'); el.innerHTML = `Loại video: <b>${TEN_LOAI_VIDEO[kh.loai] || 'Giới thiệu máy'}</b><br><b>Tự soát:</b> ` + dong.join('<br>'); el.classList.remove('an');
 }
 
 // ---------- caption gợi ý ----------
@@ -341,4 +354,4 @@ function veCaption(kh) {
   el.dataset.chep = `${cau} ${tags.join(' ')}`; el.onclick = () => { navigator.clipboard?.writeText(el.dataset.chep); tienDo('Đã chép caption'); };
 }
 veThuocTinh(null);
-veMay(); gop.may = mayChon;
+veMay(); gop.may = mayChon; gop.cuaHang = cdCuaHang.value.trim();

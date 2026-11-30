@@ -35,6 +35,12 @@ export function tachCau(chu) {
   return cau.map(ws => ({ ws, chu: ws.map(w => w.chu).join(' '), t0: ws[0].us, t1: ws.at(-1).ue }));
 }
 
+// ---- loại video PG: khuyến mãi / mẹo dùng máy / giới thiệu máy (tự nhận từ lời nói hoặc ý gõ) ----
+const KM = /(khuyến mãi|ưu đãi|giảm giá|giảm \d|giảm ngay|(^|\s)tặng(\s|$)|trả góp|voucher|chỉ còn|giá sốc|mua ngay|hôm nay mua|ghé cửa hàng|tại cửa hàng)/i;
+const MEO = /(mẹo|thủ thuật|hướng dẫn|cách (để |bật |tắt |làm |chụp |quay )|vào cài đặt|bấm vào|chọn mục)/i;
+export function loaiVideo(txt, soBuoc = 0) { if (KM.test(txt)) return 'khuyenmai'; if (soBuoc >= 2 || MEO.test(txt)) return 'meo'; return 'gioithieu'; }
+export const TEN_LOAI_VIDEO = { khuyenmai: 'Khuyến mãi cửa hàng', meo: 'Mẹo dùng máy', gioithieu: 'Giới thiệu máy' };
+
 // ---- 7 công thức hook (học từ sheet 159 hook) — lập danh sách theo câu nói đầu; "Dựng kiểu khác" đổi sang kiểu kế tiếp ----
 export function cacHook(cau0, may) {
   const c = cau0?.chu || '', nho = may.slice(0, 2).join(' × '), ds = [];
@@ -45,7 +51,8 @@ export function cacHook(cau0, may) {
   m = c.match(/(đừng|sai lầm|cẩn thận|coi chừng)\s+([^,.!?]{0,24})/i); if (m) them({ nho, lon: `${m[1]} ${m[2]}`.trim().toUpperCase() + '!' });   // 3. cảnh báo
   m = c.match(/(\d+[.,]?\d*)\s*(mah|w|hz|mp|gb|triệu|giờ|%)/i); if (m) them({ nho, lon: `${m[1]}${m[2].toUpperCase()}` });   // 4. con số gây sốc
   if (/(so sánh|vs|hay là|hơn)/i.test(c) && may.length >= 2) them({ nho: '', lon: `${may[0]} VS ${may[1]}` });   // 5. đối đầu
-  if (/(mẹo|bí kíp|cách để|thủ thuật)/i.test(c)) them({ nho, lon: 'MẸO HAY ÍT AI BIẾT' });   // 6. mẹo
+  if (/(mẹo|bí kíp|cách để|thủ thuật|hướng dẫn|cách (bật|tắt|làm|chụp|quay))/i.test(c)) them({ nho, lon: 'MẸO HAY ÍT AI BIẾT' });   // 6. mẹo
+  if (KM.test(c)) them({ nho: may[0] || '', lon: 'ƯU ĐÃI HÔM NAY' });   // 6b. khuyến mãi (không phóng đại)
   if (may.length) { them({ nho: '', lon: `${may[0]} CÓ GÌ HAY?` }); them({ nho: may[0], lon: 'CÓ ĐÁNG MUA KHÔNG?' }); }   // 7. theo máy
   return ds;
 }
@@ -60,7 +67,9 @@ export function daoDien(kh) {
   const mayAll = timMay(cau.map(c => c.chu).join(' '));
   // 1) thẻ hook ở giây 0 (= ảnh bìa)
   const mayChon = kh.may ? [kh.may.toUpperCase()] : [];
-  const ds = cacHook(cau[0], timMay(cau[0].chu).length ? timMay(cau[0].chu) : mayAll.length ? mayAll : mayChon), h = ds.length ? ds[(kh.bien || 0) % ds.length] : null;
+  // câu lấy hook: câu đầu không phải lời kêu gọi (follow/bình luận…) trong 3 câu đầu
+  const CTA = /(follow|theo dõi|bình luận|comment|chia sẻ|đăng ký|cùng với mình nhé|ủng hộ)/i, cauH = cau.slice(0, 3).find(c => !CTA.test(c.chu)) || cau[0];
+  const ds = cacHook(cauH, timMay(cauH.chu).length ? timMay(cauH.chu) : mayAll.length ? mayAll : mayChon), h = ds.length ? ds[(kh.bien || 0) % ds.length] : null;
   if (h) hieu.push({ loai: 'hook', t: 0, dai: Math.max(2.5, Math.min(4, cau[0].t1 + 0.3)), nho: h.nho, lon: h.lon });
   let soBuoc = 0, nhanTruoc = '', mayTruoc = ''; const dsNhan = [];
   cau.forEach((c, i) => {
