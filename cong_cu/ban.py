@@ -19,4 +19,5 @@ print('tu-dung.html →', ban, '·', len(tep), 'tệp')
 p = f'{GOC}/index.html'; s = open(p, encoding='utf-8').read()   # cổng xưởng
 s = re.sub(r'(\.(?:m?js|css)\?v=)[^"\']*', rf'\g<1>{ban}', s); s = re.sub(r'(Phiên bản )[\d.]+[\w.-]*', rf'\g<1>{ban}', s)
 open(p, 'w', encoding='utf-8').write(s); print('index.html (cổng xưởng) →', ban)
+q = f'{GOC}/js/xuong.js'; a = open(q, encoding='utf-8').read(); a = re.sub(r"(PHIEN_BAN = ')[^']*'", rf"\g<1>{ban}'", a); open(q, 'w', encoding='utf-8').write(a)   # cổng xưởng tự báo bản mới
 v = f'{GOC}/version.json'; d = json.load(open(v, encoding='utf-8')); d['phien_ban'] = ban; json.dump(d, open(v, 'w', encoding='utf-8'), ensure_ascii=False)

@@ -5,7 +5,7 @@ import { diaChiTram } from './xuong-cauhinh.js';
 import { MAY } from './may.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram();
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.13.1';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -44,7 +44,7 @@ const boDau = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').repl
 function hien(ten) {
   for (const s of document.querySelectorAll('.man')) s.classList.add('an');
   $('#m' + ten).classList.remove('an'); window.scrollTo(0, 0); $('#menuTk').classList.add('an');
-  $('#nutTk').classList.toggle('an', !(phien && (phien.pham === 'du' || phien.pham === 'admin')));
+  $('#nutTk').classList.toggle('an', !phien);
   if (phien?.ten) $('#nutTk').textContent = (laAd() ? '⚙ ' : '') + tenGoi(phien.ten) + ' ▾';
   clearInterval(hen); hen = null;
   if (ten === 'Chinh') { taiDs(); hen = setInterval(() => !document.hidden && taiDs(true), 60000); }
@@ -56,7 +56,8 @@ const veNha = () => hien(laAd() ? 'Admin' : 'Chinh');
 document.querySelectorAll('[data-ve]').forEach(b => b.onclick = () => { if (dangGui && !confirm('Đang gửi clip. Thoát sẽ dừng gửi. Thoát?')) return; b.dataset.ve === 'admin' ? hien('Admin') : veNha(); });
 document.querySelectorAll('.hien-mk').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.cho), an = i.type === 'password'; i.type = an ? 'text' : 'password'; b.textContent = an ? 'Ẩn' : 'Hiện'; });
 // menu tài khoản
-$('#nutTk').onclick = () => { $('#mtTen').textContent = phien?.ten || ''; document.querySelectorAll('.chi-ad').forEach(b => b.classList.toggle('an', !laAd())); $('#menuTk').classList.remove('an'); };
+$('#nutTk').onclick = () => { $('#mtTen').textContent = phien?.ten || ''; document.querySelectorAll('.chi-ad').forEach(b => b.classList.toggle('an', !laAd())); $('[data-mt="doimk"]').classList.toggle('an', phien?.pham === 'doi'); $('#menuTk').classList.remove('an'); };
+$('#doiTk').onclick = () => thoat();   // đang ở màn đặt mật khẩu lần đầu mà muốn vào tài khoản khác
 $('#menuTk').onclick = e => { if (e.target === $('#menuTk')) $('#menuTk').classList.add('an'); };
 document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => {
   const v = b.dataset.mt; $('#menuTk').classList.add('an');
@@ -65,7 +66,8 @@ document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => {
 });
 function moDoiMk(tuMenu) {
   doiMkTuMenu = tuMenu; $('#veTuDoiMk').classList.toggle('an', !tuMenu); $('#loiDoi').textContent = ''; $('#mk1').value = $('#mk2').value = '';
-  $('#tdDoiMk').textContent = tuMenu ? 'Đổi mật khẩu' : 'Đặt mật khẩu riêng';
+  $('#tdDoiMk').textContent = tuMenu ? 'Đổi mật khẩu' : 'Đặt mật khẩu riêng'; $('#doiTk').classList.toggle('an', tuMenu);
+  if (!tuMenu && !$('#chaoDoi').textContent) $('#chaoDoi').textContent = `Chào ${phien?.ten || ''}! Lần đầu đăng nhập, bạn đặt mật khẩu riêng để không ai vào được tài khoản của bạn.`;
   if (tuMenu) $('#chaoDoi').textContent = laAd() ? 'Mật khẩu quản lý cần ít nhất 8 ký tự.' : 'Đặt mật khẩu mới cho tài khoản của bạn.';
   hien('DoiMk');
 }
@@ -96,7 +98,7 @@ function vaoTrong() { if (laAd()) return hien('Admin'); $('#chaoTen').textConten
 // ---------- danh sách video của PG ----------
 async function taiDs(lang = false) {
   try { const j = await goi('danhSach'); ds = j.ds || []; veDs(); }
-  catch (x) { if (!lang) $('#dsVideo').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
+  catch (x) { if (/quản lý/.test(x.message)) { luuPhien({ ...phien, pham: 'admin' }); return vaoTrong(); } if (!lang) $('#dsVideo').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 $('#lamMoi').onclick = () => { taiDs(); bao('Đã làm mới'); };
 const anhNho = d => { const b = d.ban?.at(-1); return b?.id ? `<img src="https://drive.google.com/thumbnail?id=${b.id}&sz=w240" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'anh-trong',textContent:'🎬'}))">` : `<span class="anh-trong">${d.trangThai === 'xong' ? '🎬' : '⏳'}</span>`; };
@@ -259,6 +261,11 @@ $('#nutGuiDi').onclick = async () => {
   finally { dangGui = false; veTep(); try { await khoaMan?.release(); } catch { } }
 };
 window.addEventListener('beforeunload', e => { if (dangGui) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- bản mới ----------
+async function kiemBan() { try { const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).phien_ban; if (v && v !== PHIEN_BAN) $('#banMoi').classList.remove('an'); } catch { } }
+$('#taiBanMoi').onclick = () => location.replace(location.pathname + '?b=' + Date.now());
+kiemBan(); setInterval(kiemBan, 600000);
 
 // ---------- khởi động ----------
 if (!TRAM) { hien('DangNhap'); $('#loiDN').textContent = 'Xưởng chưa mở — chờ anh Lợi báo nhé.'; }

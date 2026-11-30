@@ -101,3 +101,7 @@ button, .nut { cursor: pointer; }
 .o-pg { display: flex; align-items: center; gap: 8px; background: var(--the); border: 1px solid var(--vien); border-radius: 14px; padding: 10px 12px; }
 .op-chu { flex: 1; min-width: 0; } .op-chu b { display: block; font-size: 15px; } .op-chu small { color: var(--mo); font-size: 12.5px; }
 .nho-nut { flex: none; padding: 7px 9px; font-size: 12.5px; }
+
+.lien-ket { display: block; margin: 14px auto 0; background: transparent; border: 0; color: var(--troi); font: 14.5px 'BVS', sans-serif; text-decoration: underline; padding: 6px; }
+.ban-moi { position: sticky; top: 0; z-index: 30; background: #1d2b45; color: var(--chu); text-align: center; padding: 10px 14px; font-size: 14.5px; border-bottom: 1px solid #2c4a7a; }
+.ban-moi button { background: var(--lam); color: #06201f; border: 0; border-radius: 99px; padding: 6px 12px; font: 14px 'BVX', sans-serif; margin-left: 6px; }
