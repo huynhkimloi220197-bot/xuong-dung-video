@@ -6,7 +6,7 @@ import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.3';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.4';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
