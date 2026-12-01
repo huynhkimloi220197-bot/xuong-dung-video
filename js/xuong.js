@@ -6,7 +6,7 @@ import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.0';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.1';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -45,7 +45,8 @@ const tenGoi = t => String(t || '').replace(/\(.*?\)/g, '').trim().split(/\s+/).
 const boDau = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
 // ---------- màn hình ----------
-function hien(ten) {
+function hienThat(ten) {
+  manHien = ten;
   for (const s of document.querySelectorAll('.man')) s.classList.add('an');
   $('#m' + ten).classList.remove('an'); window.scrollTo(0, 0); $('#menuTk').classList.add('an');
   $('#nutTk').classList.toggle('an', !phien);
@@ -56,6 +57,40 @@ function hien(ten) {
   if (ten === 'AdminPG') taiPG();
   if (ten === 'Xem') hen = setInterval(() => !document.hidden && (laAd() ? moXemAd(xemAd?.pg.ma, dangXem, true) : taiDs(true).then(() => dangXem && veXem(true))), 30000);
 }
+// ---------- điều hướng: vuốt / nút "quay lại" của điện thoại → về màn trước trong web, không văng khỏi trang ----------
+// Màn nhà (Đăng nhập · Trang chính · Quản lý) luôn ở bước 0 của lịch sử; mỗi màn con (xem video, gửi clip, kịch bản, hướng dẫn…) thêm 1 bước.
+const NHA = new Set(['DangNhap', 'Chinh', 'Admin']);
+let manHien = null, viTri = 0, choVe = null;
+const nhaCua = () => !phien ? 'DangNhap' : phien.pham === 'doi' ? 'DoiMk' : laAd() ? 'Admin' : 'Chinh';
+function hopLe(t) {   // màn quay lại phải còn dùng được (đã đăng xuất thì không về màn trong; video đang xem phải còn…)
+  if (!phien) return t === 'DangNhap' || t === 'HuongDan';
+  if (phien.pham === 'doi') return t === 'DoiMk' || t === 'HuongDan';
+  if (t === 'DangNhap') return false;
+  if (t === 'Admin' || t === 'AdminPG') return laAd();
+  if (t === 'Chinh' || t === 'Gui') return !laAd();
+  if (t === 'Xem') return !!dangXem;
+  return true;
+}
+function hien(ten) {
+  if (manHien === null) { viTri = 0; history.replaceState({ xdv: 1, man: ten, i: 0 }, ''); return hienThat(ten); }
+  if (NHA.has(ten)) {
+    if (viTri > 0) { choVe = ten; const lui = viTri; viTri = 0; history.go(-lui); return; }   // lùi về bước 0, popstate vẽ màn nhà
+    history.replaceState({ xdv: 1, man: ten, i: 0 }, ''); return hienThat(ten);
+  }
+  if (ten === manHien) { history.replaceState({ xdv: 1, man: ten, i: viTri }, ''); return hienThat(ten); }
+  viTri++; history.pushState({ xdv: 1, man: ten, i: viTri }, ''); hienThat(ten);
+}
+addEventListener('popstate', e => {
+  const st = e.state && e.state.xdv ? e.state : null;
+  $('#menuTk').classList.add('an');
+  if (choVe) { const t = choVe; choVe = null; viTri = 0; history.replaceState({ xdv: 1, man: t, i: 0 }, ''); return hienThat(t); }
+  if (dangGui && manHien === 'Gui' && !(st && st.man === 'Gui') && !confirm('Đang gửi clip. Thoát sẽ dừng gửi. Thoát?')) {
+    viTri = (st ? st.i : 0) + 1; history.pushState({ xdv: 1, man: 'Gui', i: viTri }, ''); return;   // ở lại màn gửi
+  }
+  let t = st ? st.man : nhaCua(); viTri = st ? st.i : 0;
+  if (!hopLe(t)) { t = nhaCua(); if (viTri === 0 || NHA.has(t)) { viTri = 0; history.replaceState({ xdv: 1, man: t, i: 0 }, ''); } }
+  hienThat(t);
+});
 const veNha = () => hien(laAd() ? 'Admin' : 'Chinh');
 document.querySelectorAll('[data-ve]').forEach(b => b.onclick = () => { if (dangGui && !confirm('Đang gửi clip. Thoát sẽ dừng gửi. Thoát?')) return; b.dataset.ve === 'admin' ? hien('Admin') : veNha(); });
 document.querySelectorAll('.hien-mk').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.cho), an = i.type === 'password'; i.type = an ? 'text' : 'password'; b.textContent = an ? 'Ẩn' : 'Hiện'; });
@@ -79,7 +114,7 @@ function moHD() {
   hien('HuongDan');
 }
 document.querySelectorAll('[data-hd]').forEach(b => b.onclick = moHD);
-$('#veTuHD').onclick = () => hien(hdTu);
+$('#veTuHD').onclick = () => (viTri > 0 ? history.back() : hien(hdTu));
 function moDoiMk(tuMenu) {
   doiMkTuMenu = tuMenu; $('#veTuDoiMk').classList.toggle('an', !tuMenu); $('#loiDoi').textContent = ''; $('#mk1').value = $('#mk2').value = '';
   $('#tdDoiMk').textContent = tuMenu ? 'Đổi mật khẩu' : 'Đặt mật khẩu riêng'; $('#doiTk').classList.toggle('an', tuMenu);
