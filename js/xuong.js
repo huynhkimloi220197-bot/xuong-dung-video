@@ -6,7 +6,7 @@ import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.1';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.2';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -337,7 +337,7 @@ $('#nutGuiDi').onclick = async () => {
     tien(1, 'Kiểm tra đủ phần…'); await goi('xongGui', { don, tep: xong });
     tien(1, '✓ Đã gửi xong! Xưởng sẽ dựng và trả video trong ngày.'); bao('Đã gửi video cho xưởng');
     tepChon = []; veTep(); setTimeout(() => { if (!dangGui) hien('Chinh'); }, 1800);
-  } catch (x) { $('#loiGui').textContent = 'Gửi chưa được: ' + x.message + ' — kiểm tra mạng rồi bấm Gửi lại.'; }
+  } catch (x) { $('#loiGui').textContent = /gửi đủ \d+ video/.test(x.message) ? x.message : 'Gửi chưa được: ' + x.message + ' — kiểm tra mạng rồi bấm Gửi lại.'; }   // hết lượt trong ngày: nói thẳng, không bảo kiểm tra mạng
   finally { dangGui = false; veTep(); try { await khoaMan?.release(); } catch { } }
 };
 window.addEventListener('beforeunload', e => { if (dangGui) { e.preventDefault(); e.returnValue = ''; } });
