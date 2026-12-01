@@ -6,12 +6,12 @@ import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.2';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.3';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
   dang_gui: 'Clip chưa gửi xong (mạng bị ngắt?). Hãy gửi lại video này.',
-  cho_dung: 'Xưởng đã nhận đủ clip. Video được dựng ở đợt gần nhất (11h · 16h · 21h).',
+  cho_dung: 'Xưởng đã nhận đủ clip, video đang xếp lượt dựng (thường 15–30 phút).',
   dang_dung: 'Xưởng đang dựng video này.',
   xong: 'Video đã xong. Xem, tải về và đăng TikTok. Muốn sửa thì nhắn xưởng bên dưới.',
   dang_sua: 'Xưởng đang sửa theo tin nhắn.',
@@ -205,7 +205,7 @@ function veXem(lang = false) {
   $('#xCap').classList.toggle('an', !d.caption); $('#xCap').textContent = d.caption || '';
   $('#tdChat').textContent = laAd() ? '💬 Nhắn PG và xưởng' : '💬 Nhắn xưởng';
   $('#xNhan').placeholder = laAd() ? 'Góp ý cho video này (PG thấy, xưởng sửa theo)…' : 'Muốn sửa gì? vd: chữ mở đầu đổi thành GIÁ SỐC CUỐI TUẦN · bỏ cảnh bị mờ ở giây 8';
-  $('#xChuThich').textContent = laAd() ? 'Tin của anh hiện với tên "Anh Lợi"; xưởng sửa theo ở đợt gần nhất.' : 'Xưởng đọc tin và sửa theo đợt trong ngày (khoảng 11h · 16h · 21h).';
+  $('#xChuThich').textContent = laAd() ? 'Tin của anh hiện với tên "Anh Lợi"; máy chủ sửa theo trong khoảng 15–30 phút.' : 'Nhắn xưởng muốn sửa gì, thường 15–30 phút có bản mới.';
   const chat = d.chat || [], toi = laAd() ? 'admin' : 'pg', TEN = { pg: laAd() ? tenGoi(xemAd.pg.ten) : 'Bạn', xuong: 'Xưởng', admin: laAd() ? 'Anh' : 'Anh Lợi' };
   $('#xChat').innerHTML = chat.length ? chat.map(m => `<div class="tin ${m.ai} ${m.ai === toi ? 'phai' : 'trai'}"><span>${esc(m.nd)}</span><small>${TEN[m.ai] || ''} · ${gio(m.luc)}</small></div>`).join('') : '<p class="nho">Chưa có tin nhắn.</p>';
   if (!lang) $('#xChat').scrollTop = 1e9;
@@ -335,7 +335,7 @@ $('#nutGuiDi').onclick = async () => {
       xong.push({ ten, co: f.size, phan: tong, goc: goc.name });
     }
     tien(1, 'Kiểm tra đủ phần…'); await goi('xongGui', { don, tep: xong });
-    tien(1, '✓ Đã gửi xong! Xưởng sẽ dựng và trả video trong ngày.'); bao('Đã gửi video cho xưởng');
+    tien(1, '✓ Đã gửi xong! Thường 15–30 phút là có video, bạn quay lại xem nhé.'); bao('Đã gửi video cho xưởng');
     tepChon = []; veTep(); setTimeout(() => { if (!dangGui) hien('Chinh'); }, 1800);
   } catch (x) { $('#loiGui').textContent = /gửi đủ \d+ video/.test(x.message) ? x.message : 'Gửi chưa được: ' + x.message + ' — kiểm tra mạng rồi bấm Gửi lại.'; }   // hết lượt trong ngày: nói thẳng, không bảo kiểm tra mạng
   finally { dangGui = false; veTep(); try { await khoaMan?.release(); } catch { } }
