@@ -7,7 +7,7 @@ import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 // thư viện nén video (691 KB) chỉ tải khi PG gửi video → mở web nhanh hơn (anh Lợi 2/12: web lag)
 let _mb = null; const thuVienNen = () => (_mb ||= import('../vendor/mediabunny.mjs'));
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.7';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.8';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -105,7 +105,12 @@ document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => {
   else if (v === 'doimk') moDoiMk(true);
   else if (v === 'huongdan') moHD();
   else if (v === 'vaopg') vaoGiaoDienPG();
+  else if (v === 'tracking') moTracking();
 });
+// ---------- anh Lợi 2/12: nút sang trang tracking tiến độ PGs (mở tab mới, xưởng vẫn giữ nguyên) ----------
+const TRACKING = 'https://huynhkimloi220197-bot.github.io/kvh-tiktok-b19e21/';
+function moTracking() { window.open(TRACKING, '_blank', 'noopener'); }
+$('#adTracking').onclick = moTracking;
 // ---------- quản lý vào giao diện PG bằng tài khoản Test (anh Lợi 2/12), bấm "Về trang quản lý" là quay lại, không cần đăng nhập lại ----------
 async function vaoGiaoDienPG() {
   try { const j = await goi('adVaoThu'); localStorage.setItem('xd_phien_ad', JSON.stringify(phien)); luuPhien({ token: j.token, ten: j.ten, ma: j.ma, tinh: j.tinh, pham: 'du' }); ds = []; veBanPG(); vaoTrong(); }
