@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xưởng Dựng Video · OPPO KV Huế</title>
-<link rel="stylesheet" href="css/xuong.css?v=0.15.5">
+<link rel="stylesheet" href="css/xuong.css?v=0.15.6">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0c11">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -14,12 +14,14 @@
   <div class="logo"><img src="icon-192.png" alt=""><div><b>XƯỞNG <span>DỰNG</span></b><small>OPPO · Huế · Quảng Trị · Quảng Bình</small></div></div>
   <button id="nutTk" class="nut-tk an" type="button"></button>
 </header>
+<div id="banPG" class="ban-pg an">👁 Đang xem giao diện PG (tài khoản Test) — <button id="veQL" type="button">← Về trang quản lý</button></div>
 <div id="banMoi" class="ban-moi an">Có bản mới của xưởng — <button id="taiBanMoi" type="button">Tải lại</button></div>
 <div id="menuTk" class="menu-tk an">
   <div class="mt-the">
     <b id="mtTen"></b>
     <button type="button" data-mt="tongquan" class="chi-ad">📋 Tổng quan xưởng</button>
     <button type="button" data-mt="pg" class="chi-ad">👥 Danh sách PG</button>
+    <button type="button" data-mt="vaopg" class="chi-ad">👁 Giao diện PG (tài khoản Test)</button>
     <button type="button" data-mt="huongdan">📖 Hướng dẫn</button>
     <button type="button" data-mt="doimk">🔑 Đổi mật khẩu</button>
     <button type="button" data-mt="thoat">🚪 Đăng xuất</button>
@@ -82,7 +84,7 @@
       <div id="adTinh" class="chip-hang mt8"></div>
       <input id="adTim" type="search" placeholder="Tìm tên, mã PG hoặc tên video…">
     </div>
-    <div class="dau-muc"><h3 id="adDem">Video</h3><span><button id="adPG" class="phu" type="button">👥 PG</button> <button id="adLamMoi" class="phu" type="button">↻</button></span></div>
+    <div class="dau-muc"><h3 id="adDem">Video</h3><span><button id="adVaoPG" class="phu" type="button">👁 Giao diện PG</button> <button id="adPG" class="phu" type="button">👥 PG</button> <button id="adLamMoi" class="phu" type="button">↻</button></span></div>
     <div id="adDs" class="ds-video"></div>
   </section>
 
@@ -154,6 +156,7 @@
       <p id="xPG" class="x-pg an"></p>
       <div class="xem-dau"><h2 id="xTieuDe"></h2><span id="xTrangThai" class="tt"></span></div>
       <p id="xMoTa" class="mo"></p>
+      <div id="xTienDo" class="tien-do an"></div>
       <div id="xBan" class="chip-hang an"></div>
       <div id="xPhat" class="phat an"></div>
       <div id="xNut" class="hang-nut an"><a id="xTai" class="nut chinh" target="_blank" rel="noopener">⬇ Tải video</a><button id="xChep" class="nut phu" type="button">📋 Chép caption</button></div>
@@ -169,8 +172,8 @@
   </section>
 </main>
 <p id="bao" class="bao an"></p>
-<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.15.5</span></footer>
-<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.15.5", "./js/may.js": "./js/may.js?v=0.15.5", "./js/goiy-xuong.js": "./js/goiy-xuong.js?v=0.15.5", "./js/goiy.js": "./js/goiy.js?v=0.15.5", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.15.5"}}</script>
-<script type="module" src="js/xuong.js?v=0.15.5"></script>
+<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.15.6</span></footer>
+<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.15.6", "./js/may.js": "./js/may.js?v=0.15.6", "./js/goiy-xuong.js": "./js/goiy-xuong.js?v=0.15.6", "./js/goiy.js": "./js/goiy.js?v=0.15.6", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.15.6"}}</script>
+<script type="module" src="js/xuong.js?v=0.15.6"></script>
 </body>
 </html>

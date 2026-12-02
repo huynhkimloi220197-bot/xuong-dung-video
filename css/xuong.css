@@ -170,3 +170,20 @@ details.gy-y summary { cursor: pointer; list-style: none; display: flex; gap: 10
 .kiem-quay { margin: 8px 0 4px; display: flex; flex-direction: column; gap: 6px; }
 .kiem-quay .tick { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; }
 .kiem-quay .tick input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--vang); }
+
+/* tiến độ dựng trực tiếp + dải giao diện PG cho quản lý (0.15.6) */
+.tien-do { margin: 8px 0 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.12); }
+.tien-do .td-dau { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+.tien-do .cham { width: 10px; height: 10px; border-radius: 50%; background: #ff4d6d; box-shadow: 0 0 0 0 rgba(255,77,109,.7); animation: nhay 1.4s infinite; }
+.tien-do .cham.xong { background: #33d17a; animation: none; }
+@keyframes nhay { 0% { box-shadow: 0 0 0 0 rgba(255,77,109,.7); } 70% { box-shadow: 0 0 0 9px rgba(255,77,109,0); } 100% { box-shadow: 0 0 0 0 rgba(255,77,109,0); } }
+.tien-do .td-buoc { list-style: none; margin: 10px 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tien-do .td-buoc li { font-size: 12.5px; padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,.06); color: var(--mo); }
+.tien-do .td-buoc li.xong { background: rgba(51,209,122,.15); color: #7ee2a8; }
+.tien-do .td-buoc li.xong::before { content: '✓ '; }
+.tien-do .td-buoc li.dang { background: rgba(255,200,61,.18); color: var(--vang); font-weight: 700; }
+.tien-do .td-thanh { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.tien-do .td-thanh i { display: block; height: 100%; background: linear-gradient(90deg, #ff4d6d, var(--vang)); transition: width .8s ease; }
+.tien-do .td-chu { margin: 8px 0 0; font-size: 14px; }
+.ban-pg { position: sticky; top: 0; z-index: 30; padding: 8px 14px; background: #3d2a7a; color: #fff; font-size: 14px; text-align: center; }
+.ban-pg button { background: none; border: 0; color: var(--vang); font-weight: 800; font-size: 14px; cursor: pointer; padding: 0; }

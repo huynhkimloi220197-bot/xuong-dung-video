@@ -6,7 +6,7 @@ import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.5';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.6';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -51,7 +51,7 @@ function hienThat(ten) {
   $('#m' + ten).classList.remove('an'); window.scrollTo(0, 0); $('#menuTk').classList.add('an');
   $('#nutTk').classList.toggle('an', !phien);
   if (phien?.ten) $('#nutTk').textContent = (laAd() ? '⚙ ' : '') + tenGoi(phien.ten) + ' ▾';
-  clearInterval(hen); hen = null;
+  clearInterval(hen); hen = null; if (ten !== 'Xem') { clearInterval(henTD); henTD = null; tdDon = null; }
   if (ten === 'Chinh') { taiDs(); hen = setInterval(() => !document.hidden && taiDs(true), 60000); }
   if (ten === 'Admin') { taiAd(); hen = setInterval(() => !document.hidden && taiAd(true), 90000); }
   if (ten === 'AdminPG') taiPG();
@@ -103,7 +103,16 @@ document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => {
   if (v === 'thoat') thoat(); else if (v === 'tongquan') hien('Admin'); else if (v === 'pg') hien('AdminPG');
   else if (v === 'doimk') moDoiMk(true);
   else if (v === 'huongdan') moHD();
+  else if (v === 'vaopg') vaoGiaoDienPG();
 });
+// ---------- quản lý vào giao diện PG bằng tài khoản Test (anh Lợi 2/12), bấm "Về trang quản lý" là quay lại, không cần đăng nhập lại ----------
+async function vaoGiaoDienPG() {
+  try { const j = await goi('adVaoThu'); localStorage.setItem('xd_phien_ad', JSON.stringify(phien)); luuPhien({ token: j.token, ten: j.ten, ma: j.ma, tinh: j.tinh, pham: 'du' }); ds = []; veBanPG(); vaoTrong(); }
+  catch (x) { bao(x.message, 5000); }
+}
+function veBanPG() { let ad = null; try { ad = localStorage.getItem('xd_phien_ad'); } catch { } $('#banPG').classList.toggle('an', !(phien && !laAd() && ad)); }
+$('#veQL').onclick = () => { let ad = null; try { ad = JSON.parse(localStorage.getItem('xd_phien_ad') || 'null'); localStorage.removeItem('xd_phien_ad'); } catch { } if (ad) { luuPhien(ad); ds = []; veBanPG(); vaoTrong(); } };
+$('#adVaoPG').onclick = () => vaoGiaoDienPG();
 
 // ---------- hướng dẫn: 3 ảnh (mở được cả khi chưa đăng nhập) ----------
 let hdTu = 'DangNhap';
@@ -143,8 +152,9 @@ $('#fDoiMk').onsubmit = async e => {
   try { const j = await goi('doiMk', { mkMoi: a }); $('#mk1').value = $('#mk2').value = ''; luuPhien({ ...phien, token: j.token, ten: j.ten, tinh: j.tinh || phien.tinh, pham: j.admin ? 'admin' : 'du' }); bao('Đã lưu mật khẩu mới'); vaoTrong(); }
   catch (x) { $('#loiDoi').textContent = x.message; }
 };
-async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); ds = []; adDs = []; hien('DangNhap'); }
+async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); try { localStorage.removeItem('xd_phien_ad'); } catch { } ds = []; adDs = []; veBanPG(); hien('DangNhap'); }
 function vaoTrong() {
+  veBanPG();
   if (laAd()) { hien('Admin'); if (moSau) { const m = moSau; moSau = null; moXemAd(m.ma, m.don); } return; }
   $('#chaoTen').textContent = `Chào ${phien.ten} 👋`; hien('Chinh');
 }
@@ -184,8 +194,35 @@ $('#chonKb').onclick = () => { if (dangGui) return; moNoiDung('y'); };
 
 // ---------- xem 1 video (PG: từ danh sách của mình · quản lý: tải riêng từng video) ----------
 const duLieuXem = () => laAd() ? xemAd?.d : ds.find(x => x.don === dangXem);
+// ---------- tiến độ dựng trực tiếp: máy chủ báo từng bước, web hỏi trạm 4 giây/lần (anh Lợi 2/12: PG thấy xưởng chuyên nghiệp) ----------
+const BUOC = [['nhan', 'Nhận clip'], ['tai', 'Tải clip'], ['nghe', 'Nghe lời'], ['xem', 'Xem cảnh'], ['kich_ban', 'Lên kịch bản'], ['cat', 'Cắt ghép'], ['soat', 'Soát lại'], ['tra', 'Gửi về']];
+let henTD = null, tdDon = null, tdTu = 0;
+function theoDoiTD(d) {
+  const dang = d && ['dang_dung', 'dang_sua', 'cho_dung'].includes(d.trangThai);
+  $('#xTienDo').classList.toggle('an', !dang);
+  if (!dang) { clearInterval(henTD); henTD = null; tdDon = null; return; }
+  if (tdDon === d.don && henTD) return;
+  clearInterval(henTD); tdDon = d.don; tdTu = Date.now(); veTD(null); taiTD(); henTD = setInterval(() => !document.hidden && taiTD(), 4000);
+}
+async function taiTD() {
+  if (manHien !== 'Xem' || !tdDon) { clearInterval(henTD); henTD = null; return; }
+  try {
+    const j = await goi('tienDo', { don: tdDon, ma: laAd() ? xemAd?.pg.ma : undefined }); let td = j.td;
+    if (td && td.b === 'xong' && td.l < tdTu - 60000) td = null;   // dấu "xong" của lần dựng trước → chưa tính
+    veTD(td);
+    if (td && td.b === 'xong') { clearInterval(henTD); henTD = null; setTimeout(() => laAd() ? moXemAd(xemAd?.pg.ma, dangXem, true) : taiDs(true).then(() => dangXem && veXem(true)), 2500); }
+  } catch { }
+}
+function veTD(td) {
+  const i = td ? BUOC.findIndex(b => b[0] === td.b) : -1, xong = td && td.b === 'xong';
+  $('#xTienDo').innerHTML = `<div class="td-dau"><i class="cham${xong ? ' xong' : ''}"></i>${xong ? 'Đã dựng xong, đang mở video…' : td ? 'Xưởng đang dựng trực tiếp' : 'Đang xếp lượt dựng…'}</div>`
+    + `<ol class="td-buoc">${BUOC.map((b, k) => `<li class="${xong || (i >= 0 && k < i) ? 'xong' : k === i ? 'dang' : ''}">${b[1]}</li>`).join('')}</ol>`
+    + `<div class="td-thanh"><i style="width:${td ? td.p : 2}%"></i></div>`
+    + `<p class="td-chu">${td ? esc(td.c) : 'Máy chủ sẽ bắt đầu dựng trong ít phút.'}</p>`;
+}
 function veXem(lang = false) {
   const d = duLieuXem(); if (!d) return;
+  theoDoiTD(d);
   const [ten, mau] = TT[d.trangThai] || [d.trangThai, 'xam'];
   $('#veTuXem').textContent = laAd() ? '← Tổng quan' : '← Video của tôi';
   $('#xPG').classList.toggle('an', !laAd()); if (laAd()) $('#xPG').textContent = `${xemAd.pg.ten} · ${xemAd.pg.ma} · ${xemAd.pg.tinh}`;
