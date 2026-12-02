@@ -7,7 +7,7 @@ import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 // thư viện nén video (691 KB) chỉ tải khi PG gửi video → mở web nhanh hơn (anh Lợi 2/12: web lag)
 let _mb = null; const thuVienNen = () => (_mb ||= import('../vendor/mediabunny.mjs'));
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.8';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.9';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -22,6 +22,8 @@ let phien = (() => { try { return JSON.parse(localStorage.getItem('xd_phien') ||
 let ds = [], dangXem = null, banChon = 0, mayChon = '', tepChon = [], dangGui = false, hen = null;
 let kichBan = null, adDs = [], adLoc = 'tat_ca', adTinh = '', xemAd = null, pgDs = [], pgTinh = '', doiMkTuMenu = false;
 const laAd = () => phien?.pham === 'admin';
+const laSale = () => phien?.pham === 'sale';   // Sale (anh Lợi 2/12): chỉ xem PG team mình, không nhắn / đặt lại MK / vào giao diện PG
+const laQL = () => laAd() || laSale();
 // link "Mở video này" trong thư báo của trạm: …/#xem=<mã PG>~<tên video> → tài khoản quản lý mở thẳng video đó (đăng nhập xong cũng mở)
 let moSau = (() => { const m = location.hash.match(/^#xem=(.+)$/); if (!m) return null; try { const v = decodeURIComponent(m[1]), i = v.indexOf('~'); return i > 0 ? { ma: v.slice(0, i), don: v.slice(i + 1) } : null; } catch { return null; } })();
 if (/^#xem=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
@@ -56,19 +58,19 @@ function hienThat(ten) {
   if (ten === 'Chinh') { taiDs(); hen = setInterval(() => !document.hidden && taiDs(true), 60000); }
   if (ten === 'Admin') { taiAd(); hen = setInterval(() => !document.hidden && taiAd(true), 90000); }
   if (ten === 'AdminPG') taiPG();
-  if (ten === 'Xem') hen = setInterval(() => !document.hidden && (laAd() ? moXemAd(xemAd?.pg.ma, dangXem, true) : taiDs(true).then(() => dangXem && veXem(true))), 30000);
+  if (ten === 'Xem') hen = setInterval(() => !document.hidden && (laQL() ? moXemAd(xemAd?.pg.ma, dangXem, true) : taiDs(true).then(() => dangXem && veXem(true))), 30000);
 }
 // ---------- điều hướng: vuốt / nút "quay lại" của điện thoại → về màn trước trong web, không văng khỏi trang ----------
 // Màn nhà (Đăng nhập · Trang chính · Quản lý) luôn ở bước 0 của lịch sử; mỗi màn con (xem video, gửi clip, kịch bản, hướng dẫn…) thêm 1 bước.
 const NHA = new Set(['DangNhap', 'Chinh', 'Admin']);
 let manHien = null, viTri = 0, choVe = null;
-const nhaCua = () => !phien ? 'DangNhap' : phien.pham === 'doi' ? 'DoiMk' : laAd() ? 'Admin' : 'Chinh';
+const nhaCua = () => !phien ? 'DangNhap' : phien.pham === 'doi' ? 'DoiMk' : laQL() ? 'Admin' : 'Chinh';
 function hopLe(t) {   // màn quay lại phải còn dùng được (đã đăng xuất thì không về màn trong; video đang xem phải còn…)
   if (!phien) return t === 'DangNhap' || t === 'HuongDan';
   if (phien.pham === 'doi') return t === 'DoiMk' || t === 'HuongDan';
   if (t === 'DangNhap') return false;
-  if (t === 'Admin' || t === 'AdminPG') return laAd();
-  if (t === 'Chinh' || t === 'Gui') return !laAd();
+  if (t === 'Admin' || t === 'AdminPG') return laQL();
+  if (t === 'Chinh' || t === 'Gui') return !laQL();
   if (t === 'Xem') return !!dangXem;
   return true;
 }
@@ -92,11 +94,11 @@ addEventListener('popstate', e => {
   if (!hopLe(t)) { t = nhaCua(); if (viTri === 0 || NHA.has(t)) { viTri = 0; history.replaceState({ xdv: 1, man: t, i: 0 }, ''); } }
   hienThat(t);
 });
-const veNha = () => hien(laAd() ? 'Admin' : 'Chinh');
+const veNha = () => hien(laQL() ? 'Admin' : 'Chinh');
 document.querySelectorAll('[data-ve]').forEach(b => b.onclick = () => { if (dangGui && !confirm('Đang gửi clip. Thoát sẽ dừng gửi. Thoát?')) return; b.dataset.ve === 'admin' ? hien('Admin') : veNha(); });
 document.querySelectorAll('.hien-mk').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.cho), an = i.type === 'password'; i.type = an ? 'text' : 'password'; b.textContent = an ? 'Ẩn' : 'Hiện'; });
 // menu tài khoản
-$('#nutTk').onclick = () => { $('#mtTen').textContent = phien?.ten || ''; document.querySelectorAll('.chi-ad').forEach(b => b.classList.toggle('an', !laAd())); $('[data-mt="doimk"]').classList.toggle('an', phien?.pham === 'doi'); $('#menuTk').classList.remove('an'); };
+$('#nutTk').onclick = () => { $('#mtTen').textContent = phien?.ten || ''; document.querySelectorAll('.chi-ad').forEach(b => b.classList.toggle('an', !laAd())); document.querySelectorAll('.chi-ql').forEach(b => b.classList.toggle('an', !laQL())); $('[data-mt="doimk"]').classList.toggle('an', phien?.pham === 'doi'); $('#menuTk').classList.remove('an'); };
 $('#doiTk').onclick = () => thoat();   // đang ở màn đặt mật khẩu lần đầu mà muốn vào tài khoản khác
 $('#menuTk').onclick = e => { if (e.target === $('#menuTk')) $('#menuTk').classList.add('an'); };
 document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => {
@@ -124,7 +126,7 @@ $('#adVaoPG').onclick = () => vaoGiaoDienPG();
 let hdTu = 'DangNhap';
 function moHD() {
   const m = [...document.querySelectorAll('.man')].find(s => !s.classList.contains('an'));
-  hdTu = m && m.id !== 'mHuongDan' ? m.id.slice(1) : (phien ? (laAd() ? 'Admin' : 'Chinh') : 'DangNhap');
+  hdTu = m && m.id !== 'mHuongDan' ? m.id.slice(1) : (phien ? (laQL() ? 'Admin' : 'Chinh') : 'DangNhap');
   if (!$('#hdAnh').children.length) $('#hdAnh').innerHTML = [1, 2, 3].map(i => `<img src="huong-dan/${i}.jpg?v=${PHIEN_BAN}" alt="Hướng dẫn ảnh ${i}/3" width="1080" height="1920" loading="${i === 1 ? 'eager' : 'lazy'}">`).join('');
   hien('HuongDan');
 }
@@ -145,7 +147,7 @@ $('#fDangNhap').onsubmit = async e => {
   try {
     const ma = $('#ma').value.trim(), j = await goi('dangNhap', { ma, mk: $('#mk').value });
     $('#mk').value = '';
-    luuPhien({ token: j.token, ten: j.ten, ma, tinh: j.tinh, pham: j.admin ? 'admin' : j.canDoiMk ? 'doi' : 'du' });
+    luuPhien({ token: j.token, ten: j.ten, ma, tinh: j.tinh, sale: !!j.sale, pham: j.admin ? 'admin' : j.canDoiMk ? 'doi' : j.sale ? 'sale' : 'du' });
     if (j.canDoiMk) { $('#chaoDoi').textContent = `Chào ${j.ten}! Lần đầu đăng nhập, bạn đặt mật khẩu riêng để không ai vào được tài khoản của bạn.`; moDoiMk(false); }
     else vaoTrong();
   } catch (x) { $('#loiDN').textContent = x.message; } finally { nut.disabled = false; }
@@ -155,13 +157,14 @@ $('#fDoiMk').onsubmit = async e => {
   const a = $('#mk1').value, b = $('#mk2').value, toiThieu = laAd() ? 8 : 6;
   if (a.length < toiThieu) return $('#loiDoi').textContent = `Mật khẩu cần ít nhất ${toiThieu} ký tự`;
   if (a !== b) return $('#loiDoi').textContent = 'Hai lần nhập chưa giống nhau';
-  try { const j = await goi('doiMk', { mkMoi: a }); $('#mk1').value = $('#mk2').value = ''; luuPhien({ ...phien, token: j.token, ten: j.ten, tinh: j.tinh || phien.tinh, pham: j.admin ? 'admin' : 'du' }); bao('Đã lưu mật khẩu mới'); vaoTrong(); }
+  try { const j = await goi('doiMk', { mkMoi: a }); $('#mk1').value = $('#mk2').value = ''; luuPhien({ ...phien, token: j.token, ten: j.ten, tinh: j.tinh || phien.tinh, pham: j.admin ? 'admin' : j.sale ? 'sale' : 'du' }); bao('Đã lưu mật khẩu mới'); vaoTrong(); }
   catch (x) { $('#loiDoi').textContent = x.message; }
 };
 async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); try { localStorage.removeItem('xd_phien_ad'); localStorage.removeItem('xd_ad'); Object.keys(localStorage).filter(k => k.startsWith('xd_ds_')).forEach(k => localStorage.removeItem(k)); } catch { } ds = []; adDs = []; veBanPG(); hien('DangNhap'); }
 function vaoTrong() {
   veBanPG();
-  if (laAd()) { hien('Admin'); if (moSau) { const m = moSau; moSau = null; moXemAd(m.ma, m.don); } return; }
+  $('#adVaoPG').classList.toggle('an', !laAd());
+  if (laQL()) { hien('Admin'); if (moSau) { const m = moSau; moSau = null; moXemAd(m.ma, m.don); } return; }
   $('#chaoTen').textContent = `Chào ${phien.ten} 👋`; hien('Chinh');
 }
 
@@ -201,7 +204,7 @@ function moNoiDung(tab = 'y') { hien('GoiY'); ND.mo(tab); }
 $('#chonKb').onclick = () => { if (dangGui) return; moNoiDung('y'); };
 
 // ---------- xem 1 video (PG: từ danh sách của mình · quản lý: tải riêng từng video) ----------
-const duLieuXem = () => laAd() ? xemAd?.d : ds.find(x => x.don === dangXem);
+const duLieuXem = () => laQL() ? xemAd?.d : ds.find(x => x.don === dangXem);
 // ---------- tiến độ dựng trực tiếp: máy chủ báo từng bước, web hỏi trạm 4 giây/lần (anh Lợi 2/12: PG thấy xưởng chuyên nghiệp) ----------
 const BUOC = [['nhan', 'Nhận clip'], ['tai', 'Tải clip'], ['nghe', 'Nghe lời'], ['xem', 'Xem cảnh'], ['kich_ban', 'Lên kịch bản'], ['cat', 'Cắt ghép'], ['soat', 'Soát lại'], ['tra', 'Gửi về']];
 let henTD = null, tdDon = null, tdTu = 0;
@@ -215,10 +218,10 @@ function theoDoiTD(d) {
 async function taiTD() {
   if (manHien !== 'Xem' || !tdDon) { clearInterval(henTD); henTD = null; return; }
   try {
-    const j = await goi('tienDo', { don: tdDon, ma: laAd() ? xemAd?.pg.ma : undefined }); let td = j.td;
+    const j = await goi('tienDo', { don: tdDon, ma: laQL() ? xemAd?.pg.ma : undefined }); let td = j.td;
     if (td && td.b === 'xong' && td.l < tdTu - 60000) td = null;   // dấu "xong" của lần dựng trước → chưa tính
     veTD(td);
-    if (td && td.b === 'xong') { clearInterval(henTD); henTD = null; setTimeout(() => laAd() ? moXemAd(xemAd?.pg.ma, dangXem, true) : taiDs(true).then(() => dangXem && veXem(true)), 2500); }
+    if (td && td.b === 'xong') { clearInterval(henTD); henTD = null; setTimeout(() => laQL() ? moXemAd(xemAd?.pg.ma, dangXem, true) : taiDs(true).then(() => dangXem && veXem(true)), 2500); }
   } catch { }
 }
 function veTD(td) {
@@ -232,8 +235,8 @@ function veXem(lang = false) {
   const d = duLieuXem(); if (!d) return;
   theoDoiTD(d);
   const [ten, mau] = TT[d.trangThai] || [d.trangThai, 'xam'];
-  $('#veTuXem').textContent = laAd() ? '← Tổng quan' : '← Video của tôi';
-  $('#xPG').classList.toggle('an', !laAd()); if (laAd()) $('#xPG').textContent = `${xemAd.pg.ten} · ${xemAd.pg.ma} · ${xemAd.pg.tinh}`;
+  $('#veTuXem').textContent = laQL() ? '← Tổng quan' : '← Video của tôi';
+  $('#xPG').classList.toggle('an', !laQL()); $('#fChat').classList.toggle('an', laSale()); $('#xChuThich').classList.toggle('an', laSale()); if (laQL()) $('#xPG').textContent = `${xemAd.pg.ten} · ${xemAd.pg.ma} · ${xemAd.pg.tinh}`;
   $('#xTieuDe').textContent = d.tieuDe || 'Video'; $('#xTrangThai').textContent = ten; $('#xTrangThai').className = 'tt ' + mau;
   $('#xMoTa').textContent = GIAI[d.trangThai] || ''; $('#xGhiChu').textContent = [d.may && 'Máy: ' + d.may, d.ghiChu].filter(Boolean).join('\n') || '(không có ghi chú)';
   const ban = d.ban || []; banChon = Math.max(0, Math.min(banChon, ban.length - 1));
@@ -249,10 +252,10 @@ function veXem(lang = false) {
     $('#xTai').href = b.id ? `https://drive.google.com/uc?export=download&id=${b.id}` : b.url;
   }
   $('#xCap').classList.toggle('an', !d.caption); $('#xCap').textContent = d.caption || '';
-  $('#tdChat').textContent = laAd() ? '💬 Nhắn PG và xưởng' : '💬 Nhắn xưởng';
+  $('#tdChat').textContent = laAd() ? '💬 Nhắn PG và xưởng' : laSale() ? '💬 Tin nhắn giữa PG và xưởng' : '💬 Nhắn xưởng';
   $('#xNhan').placeholder = laAd() ? 'Góp ý cho video này (PG thấy, xưởng sửa theo)…' : 'Muốn sửa gì? vd: chữ mở đầu đổi thành GIÁ SỐC CUỐI TUẦN · bỏ cảnh bị mờ ở giây 8';
   $('#xChuThich').textContent = laAd() ? 'Tin của anh hiện với tên "Anh Lợi"; máy chủ sửa theo trong khoảng 15–30 phút.' : 'Nhắn xưởng muốn sửa gì, thường 15–30 phút có bản mới.';
-  const chat = d.chat || [], toi = laAd() ? 'admin' : 'pg', TEN = { pg: laAd() ? tenGoi(xemAd.pg.ten) : 'Bạn', xuong: 'Xưởng', admin: laAd() ? 'Anh' : 'Anh Lợi' };
+  const chat = d.chat || [], toi = laQL() ? 'admin' : 'pg', TEN = { pg: laQL() ? tenGoi(xemAd.pg.ten) : 'Bạn', xuong: 'Xưởng', admin: laAd() ? 'Anh' : 'Anh Lợi' };
   $('#xChat').innerHTML = chat.length ? chat.map(m => `<div class="tin ${m.ai} ${m.ai === toi ? 'phai' : 'trai'}"><span>${esc(m.nd)}</span><small>${TEN[m.ai] || ''} · ${gio(m.luc)}</small></div>`).join('') : '<p class="nho">Chưa có tin nhắn.</p>';
   if (!lang) $('#xChat').scrollTop = 1e9;
 }
@@ -270,7 +273,7 @@ const LOC = [['tat_ca', 'Tất cả'], ['tin_moi', 'Chờ trả lời'], ['cho_d
 const choTraLoi = d => d.tinPG && d.tinPG > (d.tinXuong || '') && d.tinPG > (d.tinAdmin || '');
 async function taiAd(lang = false) {
   if (!lang && !adDs.length) { let c = null; try { c = JSON.parse(localStorage.getItem('xd_ad') || 'null'); } catch { } if (c?.ds?.length) { adDs = c.ds; $('#adTomTat').textContent = c.tom || ''; veAd(); } else $('#adDs').innerHTML = '<p class="nho">Đang tải…</p>'; }
-  try { const j = await goi('adTongQuan'); adDs = j.ds || []; $('#adTomTat').textContent = `${j.daKichHoat}/${j.soPG} PG đã đăng nhập · ${adDs.length} video`; veAd(); try { localStorage.setItem('xd_ad', JSON.stringify({ ds: adDs, tom: $('#adTomTat').textContent })); } catch { } }
+  try { const j = await goi('adTongQuan'); adDs = j.ds || []; $('#adTomTat').textContent = `${j.sale ? 'Team ' + j.sale + ': ' : ''}${j.daKichHoat}/${j.soPG} PG đã đăng nhập · ${adDs.length} video`; $('#adVaoPG').classList.toggle('an', !laAd()); veAd(); try { localStorage.setItem('xd_ad', JSON.stringify({ ds: adDs, tom: $('#adTomTat').textContent })); } catch { } }
   catch (x) { if (!lang) $('#adDs').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 function veAd() {
@@ -305,11 +308,11 @@ async function taiPG() {
 }
 function vePG() {
   const kh = pgDs.filter(p => p.daKichHoat).length;
-  $('#pgTomTat').textContent = `${kh}/${pgDs.length} PG đã đăng nhập và đặt mật khẩu riêng · ${pgDs.reduce((s, p) => s + p.soVideo, 0)} video`;
+  $('#pgTomTat').textContent = `${laSale() ? 'Team ' + phien.ten + ': ' : ''}${kh}/${pgDs.length} PG đã đăng nhập và đặt mật khẩu riêng · ${pgDs.reduce((s, p) => s + p.soVideo, 0)} video`;
   $('#pgTinh').innerHTML = ['', 'Huế', 'Quảng Trị', 'Quảng Bình'].map(t => `<button type="button" data-t="${t}" class="${t === pgTinh ? 'dang' : ''}">${t || 'Cả khu vực'}</button>`).join('');
   $('#pgTinh').querySelectorAll('button').forEach(b => b.onclick = () => { pgTinh = b.dataset.t; vePG(); });
   const q = boDau($('#pgTim').value.trim()), loc = pgDs.filter(p => (!pgTinh || p.tinh === pgTinh) && (!q || boDau(`${p.ten} ${p.ma}`).includes(q)));
-  $('#pgDs').innerHTML = loc.map(p => `<div class="o-pg"><span class="op-chu"><b>${esc(p.ten)}</b><small>${p.ma} · ${esc(p.tinh)}${p.soVideo ? ` · ${p.soVideo} video · gần nhất ${gio(p.cuoi)}` : ''}</small></span><span class="tt ${p.daKichHoat ? 'luc' : 'xam'}">${p.daKichHoat ? 'Đã đăng nhập' : 'Chưa vào'}</span><button type="button" class="phu nho-nut" data-ma="${p.ma}" title="Đặt lại về mật khẩu chung">Đặt lại MK</button></div>`).join('') || '<div class="trong">Không có PG nào khớp.</div>';
+  $('#pgDs').innerHTML = loc.map(p => `<div class="o-pg"><span class="op-chu"><b>${esc(p.ten)}</b><small>${p.ma} · ${esc(p.tinh)}${p.soVideo ? ` · ${p.soVideo} video · gần nhất ${gio(p.cuoi)}` : ''}</small></span><span class="tt ${p.daKichHoat ? 'luc' : 'xam'}">${p.daKichHoat ? 'Đã đăng nhập' : 'Chưa vào'}</span>${laAd() ? `<button type="button" class="phu nho-nut" data-ma="${p.ma}" title="Đặt lại về mật khẩu chung">Đặt lại MK</button>` : ''}</div>`).join('') || '<div class="trong">Không có PG nào khớp.</div>';
   $('#pgDs').querySelectorAll('[data-ma]').forEach(b => b.onclick = async () => {
     const p = pgDs.find(x => x.ma === b.dataset.ma); if (!confirm(`Đặt lại mật khẩu của ${p.ten} (${p.ma}) về mật khẩu chung?\nPG sẽ phải đăng nhập lại và đặt mật khẩu riêng mới.`)) return;
     try { await goi('adDatLaiMk', { ma: p.ma }); p.daKichHoat = false; vePG(); bao(`Đã đặt lại mật khẩu cho ${p.ten}`); } catch (x) { bao(x.message, 5000); }
@@ -417,4 +420,4 @@ kiemBan(); setInterval(kiemBan, 600000);
 
 // ---------- khởi động ----------
 if (!TRAM) { hien('DangNhap'); $('#loiDN').textContent = 'Xưởng chưa mở — chờ anh Lợi báo nhé.'; }
-else if (phien?.pham === 'du' || phien?.pham === 'admin') vaoTrong(); else if (phien?.pham === 'doi') moDoiMk(false); else hien('DangNhap');
+else if (['du', 'admin', 'sale'].includes(phien?.pham)) vaoTrong(); else if (phien?.pham === 'doi') moDoiMk(false); else hien('DangNhap');
