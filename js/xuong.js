@@ -4,9 +4,10 @@
 import { diaChiTram } from './xuong-cauhinh.js';
 import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
-import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
+// thư viện nén video (691 KB) chỉ tải khi PG gửi video → mở web nhanh hơn (anh Lợi 2/12: web lag)
+let _mb = null; const thuVienNen = () => (_mb ||= import('../vendor/mediabunny.mjs'));
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.6';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.7';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -152,7 +153,7 @@ $('#fDoiMk').onsubmit = async e => {
   try { const j = await goi('doiMk', { mkMoi: a }); $('#mk1').value = $('#mk2').value = ''; luuPhien({ ...phien, token: j.token, ten: j.ten, tinh: j.tinh || phien.tinh, pham: j.admin ? 'admin' : 'du' }); bao('Đã lưu mật khẩu mới'); vaoTrong(); }
   catch (x) { $('#loiDoi').textContent = x.message; }
 };
-async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); try { localStorage.removeItem('xd_phien_ad'); } catch { } ds = []; adDs = []; veBanPG(); hien('DangNhap'); }
+async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); try { localStorage.removeItem('xd_phien_ad'); localStorage.removeItem('xd_ad'); Object.keys(localStorage).filter(k => k.startsWith('xd_ds_')).forEach(k => localStorage.removeItem(k)); } catch { } ds = []; adDs = []; veBanPG(); hien('DangNhap'); }
 function vaoTrong() {
   veBanPG();
   if (laAd()) { hien('Admin'); if (moSau) { const m = moSau; moSau = null; moXemAd(m.ma, m.don); } return; }
@@ -160,8 +161,10 @@ function vaoTrong() {
 }
 
 // ---------- danh sách video của PG ----------
+const khoaDs = () => 'xd_ds_' + (phien?.ma || '');
 async function taiDs(lang = false) {
-  try { const j = await goi('danhSach'); ds = j.ds || []; veDs(); veKeHoach(); }
+  if (!ds.length) { try { const c = JSON.parse(localStorage.getItem(khoaDs()) || 'null'); if (c?.length) { ds = c; veDs(); veKeHoach(); } } catch { } }   // hiện ngay bản lưu, trạm trả lời thì cập nhật
+  try { const j = await goi('danhSach'); ds = j.ds || []; veDs(); veKeHoach(); try { localStorage.setItem(khoaDs(), JSON.stringify(ds)); } catch { } }
   catch (x) { if (/quản lý/.test(x.message)) { luuPhien({ ...phien, pham: 'admin' }); return vaoTrong(); } if (!lang) $('#dsVideo').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 $('#lamMoi').onclick = () => { taiDs(); bao('Đã làm mới'); };
@@ -236,7 +239,8 @@ function veXem(lang = false) {
   $('#xPhat').classList.toggle('an', !coVideo); $('#xNut').classList.toggle('an', !coVideo);
   if (coVideo && (!lang || $('#xPhat').dataset.k !== (b.id || b.url))) {
     $('#xPhat').dataset.k = b.id || b.url;
-    $('#xPhat').innerHTML = b.id ? `<iframe src="https://drive.google.com/file/d/${b.id}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>` : `<video src="${esc(b.url)}" controls playsinline></video>`;
+    $('#xPhat').innerHTML = b.id ? `<video src="https://drive.google.com/uc?export=download&id=${b.id}" poster="https://drive.google.com/thumbnail?id=${b.id}&sz=w720" controls playsinline preload="metadata"></video>` : `<video src="${esc(b.url)}" controls playsinline></video>`;
+    const vd = $('#xPhat video'); if (b.id && vd) vd.onerror = () => { $('#xPhat').innerHTML = `<iframe src="https://drive.google.com/file/d/${b.id}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`; };   // tệp chưa sẵn / lỗi → khung Drive
     $('#xTai').href = b.id ? `https://drive.google.com/uc?export=download&id=${b.id}` : b.url;
   }
   $('#xCap').classList.toggle('an', !d.caption); $('#xCap').textContent = d.caption || '';
@@ -260,8 +264,8 @@ $('#fChat').onsubmit = async e => {
 const LOC = [['tat_ca', 'Tất cả'], ['tin_moi', 'Chờ trả lời'], ['cho_dung', 'Chờ dựng'], ['dang_dung', 'Đang dựng'], ['xong', 'Xong'], ['loi', 'Cần quay lại']];
 const choTraLoi = d => d.tinPG && d.tinPG > (d.tinXuong || '') && d.tinPG > (d.tinAdmin || '');
 async function taiAd(lang = false) {
-  if (!lang) $('#adDs').innerHTML = '<p class="nho">Đang tải…</p>';
-  try { const j = await goi('adTongQuan'); adDs = j.ds || []; $('#adTomTat').textContent = `${j.daKichHoat}/${j.soPG} PG đã đăng nhập · ${adDs.length} video`; veAd(); }
+  if (!lang && !adDs.length) { let c = null; try { c = JSON.parse(localStorage.getItem('xd_ad') || 'null'); } catch { } if (c?.ds?.length) { adDs = c.ds; $('#adTomTat').textContent = c.tom || ''; veAd(); } else $('#adDs').innerHTML = '<p class="nho">Đang tải…</p>'; }
+  try { const j = await goi('adTongQuan'); adDs = j.ds || []; $('#adTomTat').textContent = `${j.daKichHoat}/${j.soPG} PG đã đăng nhập · ${adDs.length} video`; veAd(); try { localStorage.setItem('xd_ad', JSON.stringify({ ds: adDs, tom: $('#adTomTat').textContent })); } catch { } }
   catch (x) { if (!lang) $('#adDs').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 function veAd() {
@@ -315,6 +319,7 @@ function moGui(y) {
   kichBan = y; $('#tieuDe').value = y ? `${y.ma} ${y.ten}`.slice(0, 60) : (dangGui ? $('#tieuDe').value : '');
   $('#kbChon').classList.toggle('an', !y); $('#chonKb').classList.toggle('an', !!y);
   if (y) { $('#kbChon').innerHTML = `<b>🎬 Theo kịch bản ${esc(y.ma)}</b><span>${esc(y.ten)}</span><small>Câu mở: “${esc(y.mo)}”</small><button type="button" id="boKb" class="lien-ket">Bỏ kịch bản</button>`; $('#boKb').onclick = () => moGui(null); }
+  thuVienNen().catch(() => { _mb = null; });   // tải trước ngầm khi PG mở màn gửi
   veQuay(y); if (!dangGui) document.querySelectorAll('#kiemQuay input').forEach(i => { i.checked = false; });
   veMay(); hien('Gui');
 }
@@ -347,6 +352,7 @@ function veTep() {
 const tien = (k, chu) => { $('#tienGui').classList.remove('an'); $('#thanhGui').style.width = (Math.max(0, Math.min(1, k)) * 100).toFixed(1) + '%'; $('#chuGui').textContent = chu; };
 // nén clip nặng (4K, bitrate cao) về 1080p (đặt 6 Mbps: bộ nén máy Mac ra ~12, điện thoại ~6–8); clip đã nhẹ thì gửi nguyên
 async function nen(file, baoTien) {
+  const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } = await thuVienNen();
   if (!/^video\//.test(file.type) && !/\.(mp4|mov|m4v)$/i.test(file.name)) return file;
   try {
     const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS }), vt = await input.getPrimaryVideoTrack(); if (!vt) return file;
