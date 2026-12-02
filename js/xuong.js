@@ -6,7 +6,7 @@ import { MAY } from './may.js';
 import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 import { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } from '../vendor/mediabunny.mjs';
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.4';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.5';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -278,7 +278,23 @@ function moGui(y) {
   kichBan = y; $('#tieuDe').value = y ? `${y.ma} ${y.ten}`.slice(0, 60) : (dangGui ? $('#tieuDe').value : '');
   $('#kbChon').classList.toggle('an', !y); $('#chonKb').classList.toggle('an', !!y);
   if (y) { $('#kbChon').innerHTML = `<b>🎬 Theo kịch bản ${esc(y.ma)}</b><span>${esc(y.ten)}</span><small>Câu mở: “${esc(y.mo)}”</small><button type="button" id="boKb" class="lien-ket">Bỏ kịch bản</button>`; $('#boKb').onclick = () => moGui(null); }
+  veQuay(y); if (!dangGui) document.querySelectorAll('#kiemQuay input').forEach(i => { i.checked = false; });
   veMay(); hien('Gui');
+}
+// khung "quay theo kịch bản": nói gì, quay cảnh nào — để PG quay đủ trước khi gửi (anh Lợi 2/12: video 1 clip im lặng xem chán)
+function veQuay(y) {
+  const muc = (i, tieu, nd) => `<div class="kq-muc"><i>${i}</i><div><b>${tieu}</b>${nd}</div></div>`;
+  $('#kbQuay').innerHTML = y
+    ? `<div class="kq-dau">🎬 Quay đủ các phần này rồi mới gửi</div>`
+      + muc('🎤', 'Câu mở: nhìn camera, nói trong 3 giây đầu', `<span>“${esc(y.mo)}”</span>`)
+      + muc('💬', 'Nói lần lượt các ý', `<ol>${(y.dan || []).map(d => `<li>${esc(d)}</li>`).join('')}</ol>`)
+      + (y.canh ? muc('📹', 'Cảnh cần quay', `<span>${esc(y.canh)}</span>`) : '')
+      + muc('🙋', 'Câu mời cuối video', `<span>“${esc(y.moi)}”</span>`)
+      + (y.luu ? `<small class="kq-luu">⚠️ ${esc(y.luu)}</small>` : '')
+    : `<div class="kq-dau">🎬 Công thức video không chán</div>`
+      + muc('🎤', '3 giây đầu: nhìn camera, nói 1 câu gây tò mò', '<span>vd: “Mẹo này 9/10 người dùng chưa biết!”</span>')
+      + muc('📹', '3–5 cảnh ngắn, mỗi cảnh 2–4 giây', '<span>máy, tay thao tác, màn hình, bạn đang làm việc</span>')
+      + muc('🙋', 'Cuối video: 1 câu hỏi cho khách comment', '<span>vd: “Bạn đã biết mẹo này chưa?”</span>');
 }
 function veMay() {
   $('#chonMay').innerHTML = ['', ...MAY.map(m => m.ten), 'Máy khác'].map(t => `<button type="button" data-m="${esc(t)}" class="${t === mayChon ? 'dang' : ''}">${t || 'Không nói máy'}</button>`).join('');
@@ -317,7 +333,11 @@ async function guiPhan(don, ten, blob, phan) {
 }
 let khoaMan = null;
 $('#nutGuiDi').onclick = async () => {
-  if (dangGui || !tepChon.length) return; dangGui = true; veTep(); $('#loiGui').textContent = '';
+  if (dangGui || !tepChon.length) return;
+  const thieu = [...(tepChon.length < 3 ? [`mới có ${tepChon.length} clip, nên có ít nhất 3 cảnh`] : []),
+    ...[...document.querySelectorAll('#kiemQuay input:not(:checked)')].map(i => 'chưa: ' + i.closest('label').innerText.trim())];
+  if (thieu.length && !confirm('Video dễ bị chán vì:\n• ' + thieu.join('\n• ') + '\n\nBấm "Huỷ" để quay thêm theo kịch bản, hoặc "OK" để vẫn gửi.')) return;
+  dangGui = true; veTep(); $('#loiGui').textContent = '';
   try { khoaMan = await navigator.wakeLock?.request('screen'); } catch { }
   const tieuDe = $('#tieuDe').value.trim() || (mayChon && mayChon !== 'Máy khác' ? `Video ${mayChon}` : 'Video mới');
   try {

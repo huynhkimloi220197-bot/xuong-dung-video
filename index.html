@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Xưởng Dựng Video · OPPO KV Huế</title>
-<link rel="stylesheet" href="css/xuong.css?v=0.15.4">
+<link rel="stylesheet" href="css/xuong.css?v=0.15.5">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0c11">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -126,12 +126,20 @@
       <h2>Gửi video gốc</h2>
       <div id="kbChon" class="kb-chon an"></div>
       <button id="chonKb" class="lien-ket trai" type="button">💡 Chọn kịch bản trong 20 video tháng 12</button>
+      <div id="kbQuay" class="kb-quay"></div>
       <label>Tên video<input id="tieuDe" maxlength="60" placeholder="vd: Reno16 chụp chân dung"></label>
       <div class="nhan-o">Máy trong video</div>
       <div id="chonMay" class="chip-hang"></div>
       <label class="o-chon" id="oChon"><input id="tep" type="file" accept="video/*,image/*,audio/*" multiple><span class="o-chon-chu"><b>📱 Chọn clip</b><br><small>quay mặt, cảnh máy, ảnh — chọn nhiều một lần</small></span></label>
       <ol id="dsTep" class="ds-tep"></ol>
       <label>Ý muốn / ghi chú cho xưởng<textarea id="ghiChu" rows="3" maxlength="1500" placeholder="vd: Video giới thiệu camera, mở đầu bằng câu hỏi, nhấn giá 9,99 triệu…"></textarea></label>
+      <div id="kiemQuay" class="kiem-quay">
+        <div class="nhan-o">Kiểm 4 điều trước khi gửi để video không chán</div>
+        <label class="tick"><input type="checkbox"><span>Có cảnh mình <b>nói câu mở nhìn camera</b> (3 giây đầu)</span></label>
+        <label class="tick"><input type="checkbox"><span>Có <b>ít nhất 3 cảnh</b> khác nhau theo kịch bản</span></label>
+        <label class="tick"><input type="checkbox"><span>Quay dọc, đủ sáng, cầm chắc không rung</span></label>
+        <label class="tick"><input type="checkbox"><span>Không quay mặt khách, giá niêm yết, giấy tờ</span></label>
+      </div>
       <p class="nho">Nên dùng wifi. Giữ màn hình sáng, đừng thoát trang khi đang gửi.</p>
       <button id="nutGuiDi" class="chinh lon" type="button" disabled>Gửi cho xưởng</button>
       <div id="tienGui" class="tien-gui an"><div class="thanh"><i id="thanhGui"></i></div><p id="chuGui"></p></div>
@@ -161,8 +169,8 @@
   </section>
 </main>
 <p id="bao" class="bao an"></p>
-<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.15.4</span></footer>
-<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.15.4", "./js/may.js": "./js/may.js?v=0.15.4", "./js/goiy-xuong.js": "./js/goiy-xuong.js?v=0.15.4", "./js/goiy.js": "./js/goiy.js?v=0.15.4", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.15.4"}}</script>
-<script type="module" src="js/xuong.js?v=0.15.4"></script>
+<footer class="chan">Xưởng Dựng Video · <span id="phienBan">Phiên bản 0.15.5</span></footer>
+<script type="importmap">{"imports": {"./js/xuong-cauhinh.js": "./js/xuong-cauhinh.js?v=0.15.5", "./js/may.js": "./js/may.js?v=0.15.5", "./js/goiy-xuong.js": "./js/goiy-xuong.js?v=0.15.5", "./js/goiy.js": "./js/goiy.js?v=0.15.5", "./vendor/mediabunny.mjs": "./vendor/mediabunny.mjs?v=0.15.5"}}</script>
+<script type="module" src="js/xuong.js?v=0.15.5"></script>
 </body>
 </html>

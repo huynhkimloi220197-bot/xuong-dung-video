@@ -157,3 +157,16 @@ details.gy-y summary { cursor: pointer; list-style: none; display: flex; gap: 10
 .gy-xem { margin: 2px 0 8px; border-color: rgba(95,211,138,.45); color: var(--luc); }
 .hd-anh { display: flex; flex-direction: column; gap: 14px; }
 .hd-anh img { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--vien); background: rgba(255,255,255,.03); }
+
+/* khung quay theo kịch bản + kiểm trước khi gửi (0.15.5) */
+.kb-quay { margin: 6px 0 10px; padding: 12px; border-radius: 14px; background: rgba(61,200,255,.07); border: 1px solid rgba(61,200,255,.3); display: flex; flex-direction: column; gap: 8px; }
+.kb-quay .kq-dau { font-weight: 800; font-size: 15px; }
+.kb-quay .kq-muc { display: flex; gap: 10px; align-items: flex-start; }
+.kb-quay .kq-muc > i { font-style: normal; font-size: 20px; line-height: 1.2; }
+.kb-quay .kq-muc b { display: block; font-size: 14px; }
+.kb-quay .kq-muc span, .kb-quay .kq-muc li { color: var(--mo); font-size: 14px; }
+.kb-quay .kq-muc ol { margin: 2px 0 0; padding-left: 18px; }
+.kb-quay .kq-luu { color: var(--mo); }
+.kiem-quay { margin: 8px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.kiem-quay .tick { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; }
+.kiem-quay .tick input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--vang); }
