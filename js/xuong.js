@@ -7,7 +7,7 @@ import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 // thư viện nén video (691 KB) chỉ tải khi PG gửi video → mở web nhanh hơn (anh Lợi 2/12: web lag)
 let _mb = null; const thuVienNen = () => (_mb ||= import('../vendor/mediabunny.mjs'));
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.9';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.10';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -18,8 +18,11 @@ const GIAI = {
   dang_sua: 'Xưởng đang sửa theo tin nhắn.',
   loi: 'Clip chưa dùng được — xem tin nhắn của xưởng bên dưới.',
 };
+// trạm báo HẾT TIỀN API TẶNG (3/12): đơn được giữ ở hàng chờ (không làm tay), trưa ngày 12 máy chủ tự dựng tiếp → PG chỉ thấy "đang xếp hàng"
+const GIAI_XEP = 'Xưởng đã nhận đủ clip. Hiện xưởng nhiều đơn, video của bạn đang xếp hàng — đến lượt, xưởng dựng và báo bạn ngay.';
+const nhanTT = d => xepHang && d.trangThai === 'cho_dung' ? ['Xếp hàng', 'vang'] : TT[d.trangThai] || [d.trangThai, 'xam'];
 let phien = (() => { try { return JSON.parse(localStorage.getItem('xd_phien') || 'null'); } catch { return null; } })();
-let ds = [], dangXem = null, banChon = 0, mayChon = '', tepChon = [], dangGui = false, hen = null;
+let ds = [], dangXem = null, banChon = 0, mayChon = '', tepChon = [], dangGui = false, hen = null, xepHang = false;
 let kichBan = null, adDs = [], adLoc = 'tat_ca', adTinh = '', xemAd = null, pgDs = [], pgTinh = '', doiMkTuMenu = false;
 const laAd = () => phien?.pham === 'admin';
 const laSale = () => phien?.pham === 'sale';   // Sale (anh Lợi 2/12): chỉ xem PG team mình, không nhắn / đặt lại MK / vào giao diện PG
@@ -172,7 +175,7 @@ function vaoTrong() {
 const khoaDs = () => 'xd_ds_' + (phien?.ma || '');
 async function taiDs(lang = false) {
   if (!ds.length) { try { const c = JSON.parse(localStorage.getItem(khoaDs()) || 'null'); if (c?.length) { ds = c; veDs(); veKeHoach(); } } catch { } }   // hiện ngay bản lưu, trạm trả lời thì cập nhật
-  try { const j = await goi('danhSach'); ds = j.ds || []; veDs(); veKeHoach(); try { localStorage.setItem(khoaDs(), JSON.stringify(ds)); } catch { } }
+  try { const j = await goi('danhSach'); ds = j.ds || []; xepHang = !!j.xepHang; veDs(); veKeHoach(); try { localStorage.setItem(khoaDs(), JSON.stringify(ds)); } catch { } }
   catch (x) { if (/quản lý/.test(x.message)) { luuPhien({ ...phien, pham: 'admin' }); return vaoTrong(); } if (!lang) $('#dsVideo').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 $('#lamMoi').onclick = () => { taiDs(); bao('Đã làm mới'); };
@@ -180,7 +183,7 @@ const anhNho = d => { const b = d.ban?.at(-1); return b?.id ? `<img src="https:/
 function veDs() {
   const el = $('#dsVideo');
   if (!ds.length) { el.innerHTML = '<div class="trong">Chưa có video nào.<br>Bấm <b>＋ Gửi video gốc</b> để bắt đầu.</div>'; return; }
-  el.innerHTML = ds.map((d, i) => { const [ten, mau] = TT[d.trangThai] || [d.trangThai, 'xam'], moi = d.chat?.length && d.chat.at(-1).ai !== 'pg';
+  el.innerHTML = ds.map((d, i) => { const [ten, mau] = nhanTT(d), moi = d.chat?.length && d.chat.at(-1).ai !== 'pg';
     return `<button class="o-video" data-i="${i}" type="button">${anhNho(d)}<span class="ov-chu"><b>${esc(d.tieuDe || 'Video')}</b><small>${gio(d.luc)}${d.may ? ' · ' + esc(d.may) : ''}${d.ban?.length > 1 ? ` · ${d.ban.length} bản` : ''}</small></span><span class="tt ${mau}">${ten}</span>${moi ? '<span class="cham-moi" title="Có tin nhắn mới"></span>' : ''}</button>`; }).join('');
   el.querySelectorAll('.o-video').forEach(b => b.onclick = () => { const d = ds[+b.dataset.i]; dangXem = d.don; banChon = (d.ban?.length || 1) - 1; veXem(); hien('Xem'); });
 }
@@ -226,19 +229,19 @@ async function taiTD() {
 }
 function veTD(td) {
   const i = td ? BUOC.findIndex(b => b[0] === td.b) : -1, xong = td && td.b === 'xong';
-  $('#xTienDo').innerHTML = `<div class="td-dau"><i class="cham${xong ? ' xong' : ''}"></i>${xong ? 'Đã dựng xong, đang mở video…' : td ? 'Xưởng đang dựng trực tiếp' : 'Đang xếp lượt dựng…'}</div>`
+  $('#xTienDo').innerHTML = `<div class="td-dau"><i class="cham${xong ? ' xong' : ''}"></i>${xong ? 'Đã dựng xong, đang mở video…' : td ? 'Xưởng đang dựng trực tiếp' : xepHang ? 'Đang xếp hàng' : 'Đang xếp lượt dựng…'}</div>`
     + `<ol class="td-buoc">${BUOC.map((b, k) => `<li class="${xong || (i >= 0 && k < i) ? 'xong' : k === i ? 'dang' : ''}">${b[1]}</li>`).join('')}</ol>`
     + `<div class="td-thanh"><i style="width:${td ? td.p : 2}%"></i></div>`
-    + `<p class="td-chu">${td ? esc(td.c) : 'Máy chủ sẽ bắt đầu dựng trong ít phút.'}</p>`;
+    + `<p class="td-chu">${td ? esc(td.c) : xepHang ? 'Hiện xưởng nhiều đơn, video của bạn đang chờ đến lượt. Đến lượt, xưởng dựng ngay và báo bạn.' : 'Máy chủ sẽ bắt đầu dựng trong ít phút.'}</p>`;
 }
 function veXem(lang = false) {
   const d = duLieuXem(); if (!d) return;
   theoDoiTD(d);
-  const [ten, mau] = TT[d.trangThai] || [d.trangThai, 'xam'];
+  const [ten, mau] = nhanTT(d);
   $('#veTuXem').textContent = laQL() ? '← Tổng quan' : '← Video của tôi';
   $('#xPG').classList.toggle('an', !laQL()); $('#fChat').classList.toggle('an', laSale()); $('#xChuThich').classList.toggle('an', laSale()); if (laQL()) $('#xPG').textContent = `${xemAd.pg.ten} · ${xemAd.pg.ma} · ${xemAd.pg.tinh}`;
   $('#xTieuDe').textContent = d.tieuDe || 'Video'; $('#xTrangThai').textContent = ten; $('#xTrangThai').className = 'tt ' + mau;
-  $('#xMoTa').textContent = GIAI[d.trangThai] || ''; $('#xGhiChu').textContent = [d.may && 'Máy: ' + d.may, d.ghiChu].filter(Boolean).join('\n') || '(không có ghi chú)';
+  $('#xMoTa').textContent = (xepHang && d.trangThai === 'cho_dung' ? GIAI_XEP : GIAI[d.trangThai]) || ''; $('#xGhiChu').textContent = [d.may && 'Máy: ' + d.may, d.ghiChu].filter(Boolean).join('\n') || '(không có ghi chú)';
   const ban = d.ban || []; banChon = Math.max(0, Math.min(banChon, ban.length - 1));
   $('#xBan').classList.toggle('an', ban.length < 2);
   $('#xBan').innerHTML = ban.map((b, i) => `<button type="button" class="${i === banChon ? 'dang' : ''}" data-b="${i}">Bản ${i + 1}</button>`).join('');
@@ -254,7 +257,8 @@ function veXem(lang = false) {
   $('#xCap').classList.toggle('an', !d.caption); $('#xCap').textContent = d.caption || '';
   $('#tdChat').textContent = laAd() ? '💬 Nhắn PG và xưởng' : laSale() ? '💬 Tin nhắn giữa PG và xưởng' : '💬 Nhắn xưởng';
   $('#xNhan').placeholder = laAd() ? 'Góp ý cho video này (PG thấy, xưởng sửa theo)…' : 'Muốn sửa gì? vd: chữ mở đầu đổi thành GIÁ SỐC CUỐI TUẦN · bỏ cảnh bị mờ ở giây 8';
-  $('#xChuThich').textContent = laAd() ? 'Tin của anh hiện với tên "Anh Lợi"; máy chủ sửa theo trong khoảng 15–30 phút.' : 'Nhắn xưởng muốn sửa gì, thường 15–30 phút có bản mới.';
+  $('#xChuThich').textContent = laAd() ? 'Tin của anh hiện với tên "Anh Lợi"; ' + (xepHang ? 'đang giữ đơn vì hết tiền API tặng, trưa ngày 12 máy chủ sửa tiếp.' : 'máy chủ sửa theo trong khoảng 15–30 phút.')
+    : xepHang ? 'Nhắn xưởng muốn sửa gì. Hiện xưởng nhiều đơn nên bản mới sẽ lâu hơn thường lệ.' : 'Nhắn xưởng muốn sửa gì, thường 15–30 phút có bản mới.';
   const chat = d.chat || [], toi = laQL() ? 'admin' : 'pg', TEN = { pg: laQL() ? tenGoi(xemAd.pg.ten) : 'Bạn', xuong: 'Xưởng', admin: laAd() ? 'Anh' : 'Anh Lợi' };
   $('#xChat').innerHTML = chat.length ? chat.map(m => `<div class="tin ${m.ai} ${m.ai === toi ? 'phai' : 'trai'}"><span>${esc(m.nd)}</span><small>${TEN[m.ai] || ''} · ${gio(m.luc)}</small></div>`).join('') : '<p class="nho">Chưa có tin nhắn.</p>';
   if (!lang) $('#xChat').scrollTop = 1e9;
@@ -273,7 +277,8 @@ const LOC = [['tat_ca', 'Tất cả'], ['tin_moi', 'Chờ trả lời'], ['cho_d
 const choTraLoi = d => d.tinPG && d.tinPG > (d.tinXuong || '') && d.tinPG > (d.tinAdmin || '');
 async function taiAd(lang = false) {
   if (!lang && !adDs.length) { let c = null; try { c = JSON.parse(localStorage.getItem('xd_ad') || 'null'); } catch { } if (c?.ds?.length) { adDs = c.ds; $('#adTomTat').textContent = c.tom || ''; veAd(); } else $('#adDs').innerHTML = '<p class="nho">Đang tải…</p>'; }
-  try { const j = await goi('adTongQuan'); adDs = j.ds || []; $('#adTomTat').textContent = `${j.sale ? 'Team ' + j.sale + ': ' : ''}${j.daKichHoat}/${j.soPG} PG đã đăng nhập · ${adDs.length} video`; $('#adVaoPG').classList.toggle('an', !laAd()); veAd(); try { localStorage.setItem('xd_ad', JSON.stringify({ ds: adDs, tom: $('#adTomTat').textContent })); } catch { } }
+  try { const j = await goi('adTongQuan'); adDs = j.ds || []; xepHang = !!j.xepHang; $('#adTomTat').textContent = `${j.sale ? 'Team ' + j.sale + ': ' : ''}${j.daKichHoat}/${j.soPG} PG đã đăng nhập · ${adDs.length} video`
+    + (j.tien ? ` · API tặng còn ~${Math.max(0, j.tien.han - j.tien.chi).toFixed(0)} US$` : '') + (j.xepHang ? ' · ⏸ Đang giữ đơn (hết tiền API tặng), trưa ngày 12 tự dựng tiếp' : ''); $('#adVaoPG').classList.toggle('an', !laAd()); veAd(); try { localStorage.setItem('xd_ad', JSON.stringify({ ds: adDs, tom: $('#adTomTat').textContent })); } catch { } }
   catch (x) { if (!lang) $('#adDs').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 function veAd() {
@@ -406,7 +411,7 @@ $('#nutGuiDi').onclick = async () => {
       xong.push({ ten, co: f.size, phan: tong, goc: goc.name });
     }
     tien(1, 'Kiểm tra đủ phần…'); await goi('xongGui', { don, tep: xong });
-    tien(1, '✓ Đã gửi xong! Thường 15–30 phút là có video, bạn quay lại xem nhé.'); bao('Đã gửi video cho xưởng');
+    tien(1, xepHang ? '✓ Đã gửi xong! Video đã vào hàng chờ, đến lượt xưởng dựng và báo bạn.' : '✓ Đã gửi xong! Thường 15–30 phút là có video, bạn quay lại xem nhé.'); bao('Đã gửi video cho xưởng');
     tepChon = []; veTep(); setTimeout(() => { if (!dangGui) hien('Chinh'); }, 1800);
   } catch (x) { $('#loiGui').textContent = /gửi đủ \d+ video/.test(x.message) ? x.message : 'Gửi chưa được: ' + x.message + ' — kiểm tra mạng rồi bấm Gửi lại.'; }   // hết lượt trong ngày: nói thẳng, không bảo kiểm tra mạng
   finally { dangGui = false; veTep(); try { await khoaMan?.release(); } catch { } }
