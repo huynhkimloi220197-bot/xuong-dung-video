@@ -7,7 +7,7 @@ import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 // thư viện nén video (691 KB) chỉ tải khi PG gửi video → mở web nhanh hơn (anh Lợi 2/12: web lag)
 let _mb = null; const thuVienNen = () => (_mb ||= import('../vendor/mediabunny.mjs'));
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.10';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.11';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -278,7 +278,7 @@ const choTraLoi = d => d.tinPG && d.tinPG > (d.tinXuong || '') && d.tinPG > (d.t
 async function taiAd(lang = false) {
   if (!lang && !adDs.length) { let c = null; try { c = JSON.parse(localStorage.getItem('xd_ad') || 'null'); } catch { } if (c?.ds?.length) { adDs = c.ds; $('#adTomTat').textContent = c.tom || ''; veAd(); } else $('#adDs').innerHTML = '<p class="nho">Đang tải…</p>'; }
   try { const j = await goi('adTongQuan'); adDs = j.ds || []; xepHang = !!j.xepHang; $('#adTomTat').textContent = `${j.sale ? 'Team ' + j.sale + ': ' : ''}${j.daKichHoat}/${j.soPG} PG đã đăng nhập · ${adDs.length} video`
-    + (j.tien ? ` · API tặng còn ~${Math.max(0, j.tien.han - j.tien.chi).toFixed(0)} US$` : '') + (j.xepHang ? ' · ⏸ Đang giữ đơn (hết tiền API tặng), trưa ngày 12 tự dựng tiếp' : ''); $('#adVaoPG').classList.toggle('an', !laAd()); veAd(); try { localStorage.setItem('xd_ad', JSON.stringify({ ds: adDs, tom: $('#adTomTat').textContent })); } catch { } }
+    + (j.tien ? ` · API tặng còn ~${Math.max(0, j.tien.han - j.tien.chi).toFixed(0)} US$` : '') + (j.xepHang ? (j.tien ? ' · ⏸ Đang giữ đơn (hết tiền API tặng), trưa ngày 12 tự dựng tiếp' : ' · ⏸ Xưởng đang xếp hàng đơn') : ''); $('#adVaoPG').classList.toggle('an', !laAd()); veAd(); try { localStorage.setItem('xd_ad', JSON.stringify({ ds: adDs, tom: $('#adTomTat').textContent })); } catch { } }
   catch (x) { if (!lang) $('#adDs').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 function veAd() {
