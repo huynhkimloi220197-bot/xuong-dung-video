@@ -7,7 +7,7 @@ import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 // thư viện nén video (691 KB) chỉ tải khi PG gửi video → mở web nhanh hơn (anh Lợi 2/12: web lag)
 let _mb = null; const thuVienNen = () => (_mb ||= import('../vendor/mediabunny.mjs'));
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.11';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.12';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -26,6 +26,7 @@ let ds = [], dangXem = null, banChon = 0, mayChon = '', tepChon = [], dangGui = 
 let kichBan = null, adDs = [], adLoc = 'tat_ca', adTinh = '', xemAd = null, pgDs = [], pgTinh = '', doiMkTuMenu = false;
 const laAd = () => phien?.pham === 'admin';
 const laSale = () => phien?.pham === 'sale';   // Sale (anh Lợi 2/12): chỉ xem PG team mình, không nhắn / đặt lại MK / vào giao diện PG
+// Sale (anh Lợi 10/12): có kho video riêng → bấm "🎬 Video của tôi" vào giao diện như PG bằng chính tài khoản Sale (phien.saleRieng), bấm "Về trang team" là quay lại
 const laQL = () => laAd() || laSale();
 // link "Mở video này" trong thư báo của trạm: …/#xem=<mã PG>~<tên video> → tài khoản quản lý mở thẳng video đó (đăng nhập xong cũng mở)
 let moSau = (() => { const m = location.hash.match(/^#xem=(.+)$/); if (!m) return null; try { const v = decodeURIComponent(m[1]), i = v.indexOf('~'); return i > 0 ? { ma: v.slice(0, i), don: v.slice(i + 1) } : null; } catch { return null; } })();
@@ -101,7 +102,7 @@ const veNha = () => hien(laQL() ? 'Admin' : 'Chinh');
 document.querySelectorAll('[data-ve]').forEach(b => b.onclick = () => { if (dangGui && !confirm('Đang gửi clip. Thoát sẽ dừng gửi. Thoát?')) return; b.dataset.ve === 'admin' ? hien('Admin') : veNha(); });
 document.querySelectorAll('.hien-mk').forEach(b => b.onclick = () => { const i = $('#' + b.dataset.cho), an = i.type === 'password'; i.type = an ? 'text' : 'password'; b.textContent = an ? 'Ẩn' : 'Hiện'; });
 // menu tài khoản
-$('#nutTk').onclick = () => { $('#mtTen').textContent = phien?.ten || ''; document.querySelectorAll('.chi-ad').forEach(b => b.classList.toggle('an', !laAd())); document.querySelectorAll('.chi-ql').forEach(b => b.classList.toggle('an', !laQL())); $('[data-mt="doimk"]').classList.toggle('an', phien?.pham === 'doi'); $('#menuTk').classList.remove('an'); };
+$('#nutTk').onclick = () => { $('#mtTen').textContent = phien?.ten || ''; document.querySelectorAll('.chi-ad').forEach(b => b.classList.toggle('an', !laAd())); document.querySelectorAll('.chi-ql').forEach(b => b.classList.toggle('an', !laQL())); document.querySelectorAll('.chi-sale').forEach(b => b.classList.toggle('an', !laSale())); $('[data-mt="doimk"]').classList.toggle('an', phien?.pham === 'doi'); $('#menuTk').classList.remove('an'); };
 $('#doiTk').onclick = () => thoat();   // đang ở màn đặt mật khẩu lần đầu mà muốn vào tài khoản khác
 $('#menuTk').onclick = e => { if (e.target === $('#menuTk')) $('#menuTk').classList.add('an'); };
 document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => {
@@ -110,6 +111,7 @@ document.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => {
   else if (v === 'doimk') moDoiMk(true);
   else if (v === 'huongdan') moHD();
   else if (v === 'vaopg') vaoGiaoDienPG();
+  else if (v === 'cuatoi') vaoVideoRieng();
   else if (v === 'tracking') moTracking();
 });
 // ---------- anh Lợi 2/12: nút sang trang tracking tiến độ PGs (mở tab mới, xưởng vẫn giữ nguyên) ----------
@@ -121,7 +123,13 @@ async function vaoGiaoDienPG() {
   try { const j = await goi('adVaoThu'); localStorage.setItem('xd_phien_ad', JSON.stringify(phien)); luuPhien({ token: j.token, ten: j.ten, ma: j.ma, tinh: j.tinh, pham: 'du' }); ds = []; veBanPG(); vaoTrong(); }
   catch (x) { bao(x.message, 5000); }
 }
-function veBanPG() { let ad = null; try { ad = localStorage.getItem('xd_phien_ad'); } catch { } $('#banPG').classList.toggle('an', !(phien && !laAd() && ad)); }
+function veBanPG() {
+  let ad = null; try { ad = localStorage.getItem('xd_phien_ad'); } catch { } $('#banPG').classList.toggle('an', !(phien?.pham === 'du' && ad));
+  $('#banChu').textContent = phien?.saleRieng ? '🎬 Video riêng của bạn (Sale)' : '👁 Đang xem giao diện PG (tài khoản Test)'; $('#veQL').textContent = phien?.saleRieng ? '← Về trang team' : '← Về trang quản lý';
+}
+// Sale vào kho video riêng: giữ phiên Sale để quay lại, dùng CHÍNH token Sale (trạm cho Sale gửi / xem / nhắn video của mình)
+function vaoVideoRieng() { if (!laSale()) return; localStorage.setItem('xd_phien_ad', JSON.stringify(phien)); luuPhien({ ...phien, pham: 'du', saleRieng: true }); ds = []; veBanPG(); vaoTrong(); }
+$('#adCuaToi').onclick = () => vaoVideoRieng();
 $('#veQL').onclick = () => { let ad = null; try { ad = JSON.parse(localStorage.getItem('xd_phien_ad') || 'null'); localStorage.removeItem('xd_phien_ad'); } catch { } if (ad) { luuPhien(ad); ds = []; veBanPG(); vaoTrong(); } };
 $('#adVaoPG').onclick = () => vaoGiaoDienPG();
 
@@ -160,13 +168,13 @@ $('#fDoiMk').onsubmit = async e => {
   const a = $('#mk1').value, b = $('#mk2').value, toiThieu = laAd() ? 8 : 6;
   if (a.length < toiThieu) return $('#loiDoi').textContent = `Mật khẩu cần ít nhất ${toiThieu} ký tự`;
   if (a !== b) return $('#loiDoi').textContent = 'Hai lần nhập chưa giống nhau';
-  try { const j = await goi('doiMk', { mkMoi: a }); $('#mk1').value = $('#mk2').value = ''; luuPhien({ ...phien, token: j.token, ten: j.ten, tinh: j.tinh || phien.tinh, pham: j.admin ? 'admin' : j.sale ? 'sale' : 'du' }); bao('Đã lưu mật khẩu mới'); vaoTrong(); }
+  try { const j = await goi('doiMk', { mkMoi: a }); $('#mk1').value = $('#mk2').value = ''; if (j.sale) { try { localStorage.removeItem('xd_phien_ad'); } catch { } } luuPhien({ ...phien, token: j.token, ten: j.ten, tinh: j.tinh || phien.tinh, saleRieng: false, pham: j.admin ? 'admin' : j.sale ? 'sale' : 'du' }); bao('Đã lưu mật khẩu mới'); vaoTrong(); }
   catch (x) { $('#loiDoi').textContent = x.message; }
 };
 async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); try { localStorage.removeItem('xd_phien_ad'); localStorage.removeItem('xd_ad'); Object.keys(localStorage).filter(k => k.startsWith('xd_ds_')).forEach(k => localStorage.removeItem(k)); } catch { } ds = []; adDs = []; veBanPG(); hien('DangNhap'); }
 function vaoTrong() {
   veBanPG();
-  $('#adVaoPG').classList.toggle('an', !laAd());
+  $('#adVaoPG').classList.toggle('an', !laAd()); $('#adCuaToi').classList.toggle('an', !laSale());
   if (laQL()) { hien('Admin'); if (moSau) { const m = moSau; moSau = null; moXemAd(m.ma, m.don); } return; }
   $('#chaoTen').textContent = `Chào ${phien.ten} 👋`; hien('Chinh');
 }
@@ -175,7 +183,7 @@ function vaoTrong() {
 const khoaDs = () => 'xd_ds_' + (phien?.ma || '');
 async function taiDs(lang = false) {
   if (!ds.length) { try { const c = JSON.parse(localStorage.getItem(khoaDs()) || 'null'); if (c?.length) { ds = c; veDs(); veKeHoach(); } } catch { } }   // hiện ngay bản lưu, trạm trả lời thì cập nhật
-  try { const j = await goi('danhSach'); ds = j.ds || []; xepHang = !!j.xepHang; veDs(); veKeHoach(); try { localStorage.setItem(khoaDs(), JSON.stringify(ds)); } catch { } }
+  try { const j = await goi('danhSach'); ds = j.ds || []; xepHang = !!j.xepHang; if (j.tinh && phien && phien.tinh !== j.tinh) luuPhien({ ...phien, tinh: j.tinh }); veDs(); veKeHoach(); try { localStorage.setItem(khoaDs(), JSON.stringify(ds)); } catch { } }
   catch (x) { if (/quản lý/.test(x.message)) { luuPhien({ ...phien, pham: 'admin' }); return vaoTrong(); } if (!lang) $('#dsVideo').innerHTML = `<p class="loi">${esc(x.message)}</p>`; }
 }
 $('#lamMoi').onclick = () => { taiDs(); bao('Đã làm mới'); };
