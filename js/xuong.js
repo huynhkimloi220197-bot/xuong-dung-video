@@ -7,7 +7,7 @@ import { ganNoiDung, tuanNay } from './goiy-xuong.js';
 // thư viện nén video (691 KB) chỉ tải khi PG gửi video → mở web nhanh hơn (anh Lợi 2/12: web lag)
 let _mb = null; const thuVienNen = () => (_mb ||= import('../vendor/mediabunny.mjs'));
 
-const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.12';
+const $ = s => document.querySelector(s), TRAM = diaChiTram(), PHIEN_BAN = '0.15.13';
 const PHAN = 3 * 1024 * 1024;   // 3 MB mỗi phần, gửi 3 phần song song (đo 30/11: nhanh gấp 3 lần gói 6 MB gửi lần lượt)
 const TT = { dang_gui: ['Đang gửi', 'xam'], cho_dung: ['Chờ dựng', 'vang'], dang_dung: ['Đang dựng', 'xanh'], xong: ['Xong', 'luc'], dang_sua: ['Đang sửa', 'tim'], loi: ['Cần quay lại', 'do'] };
 const GIAI = {
@@ -125,12 +125,12 @@ async function vaoGiaoDienPG() {
 }
 function veBanPG() {
   let ad = null; try { ad = localStorage.getItem('xd_phien_ad'); } catch { } $('#banPG').classList.toggle('an', !(phien?.pham === 'du' && ad));
-  $('#banChu').textContent = phien?.saleRieng ? '🎬 Video riêng của bạn (Sale)' : '👁 Đang xem giao diện PG (tài khoản Test)'; $('#veQL').textContent = phien?.saleRieng ? '← Về trang team' : '← Về trang quản lý';
+  $('#banChu').textContent = phien?.saleRieng ? '🎬 Video riêng của bạn (Sale)' : '👁 Đang xem giao diện PG (tài khoản Test)'; $('#veQL').textContent = phien?.saleRieng ? '👥 Xem PG team mình' : '← Về trang quản lý';
 }
 // Sale vào kho video riêng: giữ phiên Sale để quay lại, dùng CHÍNH token Sale (trạm cho Sale gửi / xem / nhắn video của mình)
 function vaoVideoRieng() { if (!laSale()) return; localStorage.setItem('xd_phien_ad', JSON.stringify(phien)); luuPhien({ ...phien, pham: 'du', saleRieng: true }); ds = []; veBanPG(); vaoTrong(); }
 $('#adCuaToi').onclick = () => vaoVideoRieng();
-$('#veQL').onclick = () => { let ad = null; try { ad = JSON.parse(localStorage.getItem('xd_phien_ad') || 'null'); localStorage.removeItem('xd_phien_ad'); } catch { } if (ad) { luuPhien(ad); ds = []; veBanPG(); vaoTrong(); } };
+$('#veQL').onclick = () => { let ad = null; try { ad = JSON.parse(localStorage.getItem('xd_phien_ad') || 'null'); localStorage.removeItem('xd_phien_ad'); } catch { } if (ad) { luuPhien(ad); ds = []; veBanPG(); vaoTrong(true); } };
 $('#adVaoPG').onclick = () => vaoGiaoDienPG();
 
 // ---------- hướng dẫn: 3 ảnh (mở được cả khi chưa đăng nhập) ----------
@@ -172,7 +172,8 @@ $('#fDoiMk').onsubmit = async e => {
   catch (x) { $('#loiDoi').textContent = x.message; }
 };
 async function thoat(hetPhien = false) { if (!hetPhien) { try { await goi('thoat'); } catch { } } luuPhien(null); try { localStorage.removeItem('xd_phien_ad'); localStorage.removeItem('xd_ad'); Object.keys(localStorage).filter(k => k.startsWith('xd_ds_')).forEach(k => localStorage.removeItem(k)); } catch { } ds = []; adDs = []; veBanPG(); hien('DangNhap'); }
-function vaoTrong() {
+function vaoTrong(xemTeam = false) {
+  if (laSale() && !xemTeam) return vaoVideoRieng();   // anh Lợi 10/12: Sale đăng nhập là vào thẳng giao diện như PG; trang team mở bằng nút trên dải đầu trang
   veBanPG();
   $('#adVaoPG').classList.toggle('an', !laAd()); $('#adCuaToi').classList.toggle('an', !laSale());
   if (laQL()) { hien('Admin'); if (moSau) { const m = moSau; moSau = null; moXemAd(m.ma, m.don); } return; }
